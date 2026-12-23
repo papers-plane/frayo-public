@@ -1,6 +1,6 @@
 # FRAYO
 
-> Windows 0.8.4 Preview downloads are unavailable during installer validation. Desktop screenshots show synthetic examples from 0.8.3. [Notices](THIRD-PARTY-NOTICES.md) · [Models](MODEL-LICENSES.md)
+> [Download Windows 0.8.4 Preview](https://github.com/papers-plane/frayo-public/releases/tag/v0.8.4-preview) · Unsigned. Verify the checksum first. Desktop screenshots show synthetic examples from 0.8.3. [Notices](THIRD-PARTY-NOTICES.md) · [Models](MODEL-LICENSES.md)
 
 [中文](README.md) · [Windows download](docs/release-preview/DOWNLOAD.md) · [User manual](docs/release-preview/USER-MANUAL-EN.md) · [Feedback guide in Chinese](docs/release-preview/FEEDBACK-ZH.md)
 
@@ -37,9 +37,9 @@ FRAYO keeps originals, drafts, and local AI indexes separately. With a compatibl
 
 ## Install and try it
 
-The **0.8.4 Preview** candidate targets Windows 11 x64. Installation was verified for 0.8.3 only. Microsoft Edge WebView2 is required and the installer may fetch it if missing. The installer is unsigned. Clean-machine installation and wider system compatibility still need validation. AI also requires a compatible runtime and a local SigLIP model. CPU inference is available. NVIDIA GPU inference needs compatible drivers and runtime. You can curate photos before installing AI.
+Offline tests on a Windows 11 x64 VM with WebView2 covered a clean install, upgrade from 0.8.3 with an existing album, reinstall and backup recovery. Microsoft Edge WebView2 is required and the installer may fetch it if missing. The installer is unsigned. Use a separate profile with backed-up copies of photos. AI also requires a compatible runtime and a local SigLIP model. CPU inference is available. NVIDIA GPU inference needs compatible drivers and runtime. You can curate photos before installing AI.
 
-1. [Check Windows x64 download availability](docs/release-preview/DOWNLOAD.md) and check its SHA-256 listed on the Release page.
+1. [Download the Windows x64 installer](docs/release-preview/DOWNLOAD.md) and check its SHA-256 listed on the Release page.
 2. Open **FRAYO** from the Start menu, create a local album, and select a small photo folder with a backup.
 3. Mark picks, then arrange covers, order, or chapters. Use your authorized server when you are ready to publish.
 

@@ -1,12 +1,14 @@
 # Windows x64 · 0.8.4 Preview
 
-**安装验证中，暂未开放下载 / Installer verification in progress.** 请勿覆盖日用安装。发布后从[本仓库 Releases](https://github.com/papers-plane/frayo-public/releases) 的 v0.8.4-preview 获取以下同版文件。Verify the entire SHA-256 before opening Setup. Stop if Windows displays a security warning.
+[GitHub Pre-release · 0.8.4 Preview](https://github.com/papers-plane/frayo-public/releases/tag/v0.8.4-preview)。在独立账号使用有备份的照片副本。若摘要不符或系统拦截，请停止安装并反馈。Verify the entire SHA-256 before opening Setup. Stop if Windows displays a security warning.
 
-- FRAYO-0.8.4-Windows-x64-Setup.exe
-- FRAYO-0.8.4-Windows-x64-Setup.exe.sha256
-- FRAYO-0.8.4-MPL-SOURCES.zip
-- THIRD-PARTY-NOTICES.md
-- CHANGELOG.md
+- [FRAYO-0.8.4-Windows-x64-Setup.exe](https://github.com/papers-plane/frayo-public/releases/download/v0.8.4-preview/FRAYO-0.8.4-Windows-x64-Setup.exe)
+- [FRAYO-0.8.4-Windows-x64-Setup.exe.sha256](https://github.com/papers-plane/frayo-public/releases/download/v0.8.4-preview/FRAYO-0.8.4-Windows-x64-Setup.exe.sha256)
+- [FRAYO-0.8.4-MPL-SOURCES.zip](https://github.com/papers-plane/frayo-public/releases/download/v0.8.4-preview/FRAYO-0.8.4-MPL-SOURCES.zip)
+- [THIRD-PARTY-NOTICES.md](https://github.com/papers-plane/frayo-public/releases/download/v0.8.4-preview/THIRD-PARTY-NOTICES.md)
+- [CHANGELOG.md](https://github.com/papers-plane/frayo-public/releases/download/v0.8.4-preview/CHANGELOG.md)
+
+SHA-256 (Setup)  `bb3a5a6fb0997cf6e709c31e3d7621f62c9e24770b35ad6ea27b8f214ca93481`
 
 源码许可 / Source license · [MIT](../../LICENSE)
 

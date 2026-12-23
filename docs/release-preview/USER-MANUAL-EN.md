@@ -1,10 +1,10 @@
 # FRAYO 0.8.4 Preview for Windows
 
-Windows installer validation is in progress. The screenshots in the [illustrated guide](USER-MANUAL-ZH.md) show synthetic examples from 0.8.3. The interface is primarily in Chinese.
+Offline tests on a Windows 11 x64 VM with WebView2 covered a clean install, upgrade from 0.8.3 with an existing album, reinstall and backup recovery. The screenshots in the [illustrated guide](USER-MANUAL-ZH.md) show synthetic examples from 0.8.3. The interface is primarily in Chinese.
 
 ## Before installing
 
-Use Windows 11 x64 with WebView2. Check [download status](DOWNLOAD.md). Once published, obtain Setup and its matching checksum from the same release. Run `Get-FileHash .\FRAYO-0.8.4-Windows-x64-Setup.exe -Algorithm SHA256` and compare all digits. Stop on mismatch or a security warning. The installer is unsigned. It shares the previous app identity and may upgrade an existing installation. Back up your original files and Studio work separately. Never use your only profile for preview testing.
+Use Windows 11 x64 with WebView2. See [download instructions](DOWNLOAD.md). Obtain Setup and its matching checksum from the same release. Run `Get-FileHash .\FRAYO-0.8.4-Windows-x64-Setup.exe -Algorithm SHA256` and compare all digits. Stop on mismatch or a security warning. The installer is unsigned. It shares the previous app identity and may upgrade an existing installation. Back up your original files and Studio work separately. Leave the option to delete application data unchecked during removal of the old version. Never use your only profile for preview testing.
 
 ## Your first album
 

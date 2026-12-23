@@ -1,6 +1,6 @@
 # FRAYO
 
-> 0.8.4 Preview 尚未开放下载。Windows 截图沿用 0.8.3 合成示例。[第三方声明](THIRD-PARTY-NOTICES.md) · [模型](MODEL-LICENSES.md)
+> [下载 Windows 0.8.4 Preview](https://github.com/papers-plane/frayo-public/releases/tag/v0.8.4-preview) · 未签名，请先校验。Windows 截图沿用 0.8.3 合成示例。[第三方声明](THIRD-PARTY-NOTICES.md) · [模型](MODEL-LICENSES.md)
 
 [English](README.en.md) · [Windows 下载](docs/release-preview/DOWNLOAD.md) · [中文说明书](docs/release-preview/USER-MANUAL-ZH.md) · [试用反馈](docs/release-preview/FEEDBACK-ZH.md)
 
@@ -37,9 +37,9 @@ FRAYO 是面向摄影爱好者的本地优先 AI 照片管理与自托管画廊�
 
 ## 安装并试用
 
-当前候选为 **0.8.4 Preview**。0.8.3 曾在 Windows 11 x64 实装，新版安装及升级待验收。需要 Microsoft Edge WebView2，缺少时安装器可能联网获取。安装程序未签名，干净机及更广系统范围待验证。AI 功能另需兼容的运行环境和本地 SigLIP 模型。CPU 可用，NVIDIA GPU 需要匹配驱动和运行环境。基本选片无需先准备 AI。
+在预装 WebView2 的 Windows 11 x64 虚拟机上，离线验证了首次安装、从 0.8.3 保留资料升级、卸载重装和工作稿恢复。需要 Microsoft Edge WebView2，缺少时安装器可能联网获取。安装程序未签名，其他环境待验证。AI 功能另需兼容的运行环境和本地 SigLIP 模型。CPU 可用，NVIDIA GPU 需要匹配驱动和运行环境。基本选片无需先准备 AI。
 
-1. [查看 Windows x64 下载状态](docs/release-preview/DOWNLOAD.md)，并按 [快速入门](docs/release-preview/USER-QUICK-START.md) 校验。公开下载尚未开放。
+1. [查看 Windows x64 下载说明](docs/release-preview/DOWNLOAD.md)，并按 [快速入门](docs/release-preview/USER-QUICK-START.md) 校验。请在独立账号试用。
 2. 从开始菜单打开 **FRAYO**，创建本地影集，选择一个有备份的小照片文件夹。
 3. 在「选片」挑出几张作品，在「编排」调整封面、顺序或章节。有授权服务器时再尝试发布。
 
