@@ -1,0 +1,38 @@
+
+name: frayo-storage
+services:
+  seaweed:
+    image: chrislusf/seaweedfs:4.57
+    user: "0:0"
+    entrypoint: ["weed"]
+    command:
+      - server
+      - -dir=/data
+      - -ip=seaweed
+      - -ip.bind=0.0.0.0
+      - -s3
+      - -s3.config=/frayo/s3.json
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+      - -volume.max=8
+      - -master.volumeSizeLimitMB=512
+      - -volume.preStopSeconds=1
+      - -mq.broker=false
+      - -s3.concurrentFileUploadLimit=2
+      - -s3.cacheCapacityMB=8
+    volumes:
+      - ${FRAYO_STATE_DIR:?Set state directory}/objects:/data
+      - ${FRAYO_STORAGE_DIR:?Set storage config directory}/s3.json:/frayo/s3.json:ro
+    ports: ["127.0.0.1:18333:8333"]
+    networks: [backend]
+    mem_limit: 448m
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+networks:
+  backend:
+    external: true
+    name: frayo-staging_backend

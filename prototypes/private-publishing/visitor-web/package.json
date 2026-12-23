@@ -1,0 +1,24 @@
+{
+  "name": "frayo-gallery",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "test": "npm run build && node ../tests/storage/gallery_frontend.mjs dist && node ../tests/storage/gallery_thumbhash.mjs dist"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "thumbhash": "0.1.1",
+    "yet-another-react-lightbox": "3.33.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "playwright-core": "1.66.1",
+    "typescript": "^5.9.3",
+    "vite": "8.4.2"
+  }
+}

@@ -1,0 +1,12 @@
+.feedback { border-top: 1px solid var(--line); margin-top: 16px; }
+.feedback dialog { width: min(520px,76vw); max-height: 80vh; padding: 26px 32px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+  border-radius: var(--surface-radius); box-shadow: var(--surface-shadow); }
+.feedback dialog::backdrop { background: var(--scrim); }
+.feedback dialog h2, .feedback dialog h3 { margin: 9px 0; }
+.feedback dialog label { display: grid; gap: 6px; margin-top: 12px; }
+.feedback dialog textarea { min-height: 54px; font: inherit; resize: vertical; }
+.feedback dialog p, .feedback dialog details { font-size: 13px; line-height: 1.6; margin: 10px 0; }
+.feedback dialog article { background: var(--bg); padding: 16px; margin: 14px 0; border-radius: 10px; }
+.feedback dialog button { margin-right: 8px; }
+.feedback pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; font-size: 12px; }

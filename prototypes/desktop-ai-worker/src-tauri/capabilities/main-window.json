@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-window",
+  "description": "The main window manages local catalogues through the Rust host.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-ai-worker-start", "allow-ai-worker-stop", "allow-ai-worker-health",
+    "allow-ai-worker-configuration", "allow-ai-worker-verify",
+    "allow-ai-worker-task", "allow-ai-worker-cancel", "allow-ai-worker-pick-image",
+    "allow-diagnostic-session", "allow-generate-diagnostic", "allow-open-diagnostics", "allow-upload-diagnostic",
+    "allow-server-connection", "allow-publish-start", "allow-publish-pause", "allow-publish-cancel", "allow-publish-status", "allow-studio-incoming", "allow-studio-albums", "allow-studio-legacy-review", "allow-profile", "allow-create-library", "allow-rename-library", "allow-select-library",
+    "allow-bind-folders", "allow-unbind-folder", "allow-library-sources", "allow-start-scan", "allow-pause-scan",
+    "allow-start-thumbnails", "allow-thumbnail-preview", "allow-library-photo-page",
+    "allow-preview-cache-usage", "allow-preview-cache-budget",
+    "allow-workspace-data-location", "allow-workspace-backup", "allow-workspace-restore",
+    "allow-workspace-select-default", "allow-workspace-open-directory", "core:app:allow-version",
+    "core:event:allow-listen", "core:event:allow-unlisten",
+    "allow-duplicate-groups", "allow-photo-metadata", "allow-photo-detail",
+    "allow-semantic-library", "allow-explore", "allow-workflow-page", "allow-workflow-edit", "allow-publication-history"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "apiMajor": 1,
+  "id": "demo.after-dark",
+  "version": "1.0.0",
+  "name": "After Dark",
+  "author": "Example",
+  "description": "深色画廊与等距方格。",
+  "config": {
+    "paper": "#16191e",
+    "ink": "#f3f1e9",
+    "accent": "#e6b782",
+    "font": "sans",
+    "hero": "panorama",
+    "align": "center",
+    "nav": "minimal",
+    "layouts": ["Grid"],
+    "columns": 4,
+    "mobileColumns": 2,
+    "gap": 10,
+    "maxWidth": 1480,
+    "titleScale": 5,
+    "chapterSpace": 46,
+    "showNumbers": false
+  }
+}

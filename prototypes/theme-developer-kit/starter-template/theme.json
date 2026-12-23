@@ -1,0 +1,25 @@
+{
+  "apiMajor": 1,
+  "id": "frayo.starter",
+  "version": "1.0.0",
+  "name": "岭上来信",
+  "author": "FRAYO",
+  "description": "纸色背景、分章阅读与连续的摄影跨页。",
+  "config": {
+    "paper": "#faf8f2",
+    "ink": "#20271e",
+    "accent": "#735332",
+    "font": "serif",
+    "hero": "split",
+    "align": "left",
+    "nav": "chapters",
+    "layouts": ["Editorial", "Justified", "Story"],
+    "columns": 3,
+    "mobileColumns": 2,
+    "gap": 18,
+    "maxWidth": 1320,
+    "titleScale": 6,
+    "chapterSpace": 72,
+    "showNumbers": true
+  }
+}

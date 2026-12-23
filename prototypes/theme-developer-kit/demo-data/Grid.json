@@ -1,0 +1,203 @@
+{
+  "title": "光与结构",
+  "description": "一组关于建筑、阴影和重复的观察。",
+  "coverId": "p0",
+  "photos": [
+    {
+      "url": "/plates/Grid00.webp",
+      "width": 1024,
+      "height": 683,
+      "caption": "曲面",
+      "id": "p0",
+      "order": 0,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid01.webp",
+      "width": 683,
+      "height": 1024,
+      "caption": "折线",
+      "id": "p1",
+      "order": 1,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid02.webp",
+      "width": 1024,
+      "height": 768,
+      "caption": "夹角",
+      "id": "p2",
+      "order": 2,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid03.webp",
+      "width": 939,
+      "height": 1024,
+      "caption": "顶点",
+      "id": "p3",
+      "order": 3,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid04.webp",
+      "width": 1024,
+      "height": 768,
+      "caption": "汇合",
+      "id": "p4",
+      "order": 4,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid05.webp",
+      "width": 1024,
+      "height": 528,
+      "caption": "对称",
+      "id": "p5",
+      "order": 5,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid06.webp",
+      "width": 1024,
+      "height": 685,
+      "caption": "垂线",
+      "id": "p6",
+      "order": 6,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid07.webp",
+      "width": 1023,
+      "height": 681,
+      "caption": "骨架",
+      "id": "p7",
+      "order": 7,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid08.webp",
+      "width": 1024,
+      "height": 683,
+      "caption": "回形",
+      "id": "p8",
+      "order": 8,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid09.webp",
+      "width": 1024,
+      "height": 663,
+      "caption": "拱门",
+      "id": "p9",
+      "order": 9,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid10.webp",
+      "width": 1024,
+      "height": 681,
+      "caption": "旋梯",
+      "id": "p10",
+      "order": 10,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid11.webp",
+      "width": 1024,
+      "height": 768,
+      "caption": "圆心",
+      "id": "p11",
+      "order": 11,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid12.webp",
+      "width": 683,
+      "height": 1024,
+      "caption": "切面",
+      "id": "p12",
+      "order": 12,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid13.webp",
+      "width": 1024,
+      "height": 576,
+      "caption": "三角",
+      "id": "p13",
+      "order": 13,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid14.webp",
+      "width": 1024,
+      "height": 1023,
+      "caption": "色面",
+      "id": "p14",
+      "order": 14,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid15.webp",
+      "width": 768,
+      "height": 1024,
+      "caption": "缝隙",
+      "id": "p15",
+      "order": 15,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid16.webp",
+      "width": 1024,
+      "height": 768,
+      "caption": "支点",
+      "id": "p16",
+      "order": 16,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid17.webp",
+      "width": 1024,
+      "height": 768,
+      "caption": "投影",
+      "id": "p17",
+      "order": 17,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Grid18.webp",
+      "width": 1024,
+      "height": 683,
+      "caption": "天际",
+      "id": "p18",
+      "order": 18,
+      "focus": 50,
+      "wide": false
+    }
+  ],
+  "chapters": [],
+  "display": {
+    "templateId": "Grid",
+    "gap": 16,
+    "columns": 3
+  }
+}

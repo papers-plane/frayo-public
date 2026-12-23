@@ -1,0 +1,55 @@
+.access {
+  display: flex;
+  height: 100dvh;
+}
+.access .sheet {
+  width: min(54rem, calc(100% - 2rem));
+  max-width: none;
+}
+.access-brand strong {
+  font-size: 18px;
+  letter-spacing: 3px;
+}
+.access fieldset,
+.access form,
+.access form > div:not(.row) {
+  display: grid;
+  gap: var(--surface-gap);
+}
+.access fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  justify-items: start;
+}
+.access form {
+  width: min(100%, 32rem);
+}
+.access form > button {
+  justify-self: start;
+}
+.access .choices {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--surface-gap);
+}
+.access button.access-choice,
+.access button.profile {
+  border-color: var(--line);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.access button.access-choice {
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: left;
+  padding: var(--surface-gap);
+}
+.access-choice em {
+  color: var(--blue);
+  font-style: normal;
+  font-weight: 600;
+}

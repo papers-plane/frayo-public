@@ -1,0 +1,11 @@
+# Worker-only dependencies. Install alongside ../requirements.lock.
+asgiref==3.14.0
+attrs==26.1.0
+cffi==2.1.1
+croniter==8.0.0
+procrastinate==3.12.0
+psycopg-pool==3.3.4
+pycparser==3.12
+pyvips==3.2.0
+thumbhash==0.1.2
+tzdata==2026.6

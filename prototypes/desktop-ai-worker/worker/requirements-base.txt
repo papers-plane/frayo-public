@@ -1,0 +1,1 @@
+# Worker Mock uses Python 3.12's standard library and has no third-party dependencies.

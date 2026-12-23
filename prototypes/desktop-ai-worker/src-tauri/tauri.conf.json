@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FRAYO Desktop Prototype",
+  "version": "0.2.2",
+  "identifier": "com.frayo.desktop-prototype",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{
+      "label": "main",
+      "dragDropEnabled": false,
+      "title": "FRAYO Desktop",
+      "width": 1180,
+      "height": 730,
+      "minWidth": 660,
+      "minHeight": 550
+    }],
+    "security": {
+      "capabilities": ["main-window"],
+      "csp": "default-src 'self'; img-src 'self' blob:; style-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "devCsp": "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost ws://127.0.0.1:1420; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "resources": { "../worker/worker.py": "worker/worker.py", "../worker/semantic.py": "worker/semantic.py", "../worker/translate_query.py": "worker/translate_query.py", "../worker/prepare_siglip.py": "worker/prepare_siglip.py", "../worker/requirements-semantic.txt": "worker/requirements-semantic.txt" },
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    }
+  }
+}

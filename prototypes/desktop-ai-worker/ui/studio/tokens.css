@@ -1,0 +1,45 @@
+:is(.studio, .studio-ui) {
+  --bg: #f6f7f9;
+  --paper: #fff;
+  --ink: #1d2433;
+  --muted: #646d7c;
+  --line: #e2e6ed;
+  --blue: #315fe8;
+  --soft: #e9efff;
+  --mat: #edeff2;
+  --green: #156346;
+  --accent: var(--blue);
+  --primary: #315fe8;
+  --primary-hover: #234dc7;
+  --on-primary: #fff;
+  --warning-bg: #fff0e8;
+  --warning-text: #853c15;
+  --control-radius: 8px;
+  --surface-radius: 16px;
+  --control-gap: 8px;
+  --surface-gap: 16px;
+  --surface-shadow: 0 5px 25px #10152a06;
+  --raised-control-shadow: 0 1px 4px #15244018;
+  --scrim: #1d243399;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--bg);
+  font:
+    14px/1.55 "Segoe UI",
+    "Microsoft YaHei UI",
+    sans-serif;
+}
+:is(.studio, .studio-ui).dark {
+  color-scheme: dark;
+  --bg: #14161a;
+  --paper: #1d2026;
+  --ink: #eff1f5;
+  --muted: #abb4c3;
+  --line: #343a46;
+  --blue: #9bb6ff;
+  --soft: #283555;
+  --mat: #121418;
+  --green: #7edbb3;
+  --warning-bg: #342821;
+  --warning-text: #ffd2b7;
+}

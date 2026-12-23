@@ -1,0 +1,8 @@
+**
+!requirements.lock
+!api/
+!api/*.py
+!media_worker/
+!media_worker/*.py
+media_worker/test_*.py
+!media_worker/runtime-requirements.lock

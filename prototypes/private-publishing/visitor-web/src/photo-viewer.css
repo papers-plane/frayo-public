@@ -1,0 +1,51 @@
+.detail-viewer.view-image {
+  display: block;
+  height: 72svh;
+  padding: 0;
+  --yarl__color_backdrop: #20221d;
+}
+
+.detail-viewer .detail-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.detail-viewer .detail-media .detail-source,
+.detail-viewer .detail-media .detail-placeholder,
+.detail-viewer .detail-media .detail-hash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.detail-viewer .detail-source {
+  transition: opacity .25s ease;
+}
+
+.detail-viewer .detail-error {
+  color: white;
+  text-align: center;
+}
+
+.detail-viewer .detail-error p {
+  color: inherit;
+}
+
+.detail-viewer .detail-error button {
+  margin: .2rem;
+}
+
+@media (max-width: 560px) {
+  .detail-viewer.view-image {
+    height: 71svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-viewer .detail-source {
+    transition: none;
+  }
+}

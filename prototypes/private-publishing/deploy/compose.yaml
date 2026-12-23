@@ -1,0 +1,62 @@
+name: frayo-staging
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_PASSWORD: ${FRAYO_PG_ADMIN_PASSWORD:?Set database bootstrap password}
+      FRAYO_DB_PASSWORD: ${FRAYO_DB_PASSWORD:?Set database application password}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "work_mem=2MB", "-c", "max_connections=24"]
+    volumes:
+      - ${FRAYO_STATE_DIR:?Set persistent state directory}/postgres:/var/lib/postgresql/data
+      - ./init-postgres.sh:/docker-entrypoint-initdb.d/010-frayo.sh:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      timeout: 3s
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 448m
+    logging: *logs
+
+  api:
+    image: frayo-staging-api:${FRAYO_RELEASE:?Supply release identifier}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      FRAYO_DB_PASSWORD: ${FRAYO_DB_PASSWORD:?Set database application password}
+      FRAYO_MODE: ${FRAYO_MODE:-self-hosted}
+      FRAYO_SETUP_CODE: ${FRAYO_SETUP_CODE:-}
+      FRAYO_ADMIN_TOTP: ${FRAYO_ADMIN_TOTP:-}
+      FRAYO_TRUSTED_PROXY_IP: ${FRAYO_TRUSTED_PROXY_IP:-}
+    command: ["serve"]
+    ports:
+      - "127.0.0.1:${FRAYO_API_PORT:-18081}:8080"
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "staging", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    mem_limit: 320m
+    logging: *logs
+
+networks:
+  backend: {}

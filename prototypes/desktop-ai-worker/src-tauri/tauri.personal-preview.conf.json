@@ -1,0 +1,39 @@
+{
+  "productName": "FRAYO",
+  "version": "0.8.4",
+  "identifier": "com.frayo.desktop-personal-preview",
+  "mainBinaryName": "frayo-personal-preview",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "dragDropEnabled": false,
+        "title": "FRAYO",
+        "width": 1180,
+        "height": 730,
+        "minWidth": 660,
+        "minHeight": 550
+      }
+    ]
+  },
+  "bundle": {
+    "publisher": "frayo",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "template": "nsis/installer.nsi",
+        "installerHooks": "nsis/hooks.nsh",
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
+        "compression": "zlib"
+      }
+    },
+    "resources": {
+      "legal/THIRD-PARTY-NOTICES.txt": "legal/THIRD-PARTY-NOTICES.txt",
+      "legal/COPYRIGHT-library.html": "legal/COPYRIGHT-library.html"
+    }
+  }
+}

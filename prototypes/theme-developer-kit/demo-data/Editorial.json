@@ -1,0 +1,199 @@
+{
+  "title": "山脊以北",
+  "description": "从山脚的公路出发，沿着树线走到积雪深处。",
+  "coverId": "p0",
+  "photos": [
+    {
+      "url": "/plates/Editorial00.webp",
+      "width": 1024,
+      "height": 656,
+      "caption": "穿过平原",
+      "id": "p0",
+      "order": 0,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial01.webp",
+      "width": 1024,
+      "height": 683,
+      "caption": "公路向北",
+      "id": "p1",
+      "order": 1,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial02.webp",
+      "width": 1024,
+      "height": 679,
+      "caption": "雾入山口",
+      "id": "p2",
+      "order": 2,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial03.webp",
+      "width": 1024,
+      "height": 710,
+      "caption": "穿林",
+      "id": "p3",
+      "order": 3,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial04.webp",
+      "width": 1024,
+      "height": 683,
+      "caption": "树线尽头",
+      "id": "p4",
+      "order": 4,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial05.webp",
+      "width": 768,
+      "height": 1024,
+      "caption": "第一片雪",
+      "id": "p5",
+      "order": 5,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial06.webp",
+      "width": 1024,
+      "height": 683,
+      "caption": "风从谷底来",
+      "id": "p6",
+      "order": 6,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial07.webp",
+      "width": 1024,
+      "height": 683,
+      "caption": "云的缺口",
+      "id": "p7",
+      "order": 7,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial08.webp",
+      "width": 1024,
+      "height": 681,
+      "caption": "积雪的褶皱",
+      "id": "p8",
+      "order": 8,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial09.webp",
+      "width": 1024,
+      "height": 684,
+      "caption": "冰川上游",
+      "id": "p9",
+      "order": 9,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial10.webp",
+      "width": 1024,
+      "height": 819,
+      "caption": "群峰",
+      "id": "p10",
+      "order": 10,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial11.webp",
+      "width": 1023,
+      "height": 678,
+      "caption": "一只鸟的高度",
+      "id": "p11",
+      "order": 11,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial12.webp",
+      "width": 1023,
+      "height": 683,
+      "caption": "碎石坡",
+      "id": "p12",
+      "order": 12,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial13.webp",
+      "width": 1024,
+      "height": 681,
+      "caption": "天光将尽",
+      "id": "p13",
+      "order": 13,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial14.webp",
+      "width": 1024,
+      "height": 684,
+      "caption": "最后的山影",
+      "id": "p14",
+      "order": 14,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial15.webp",
+      "width": 1024,
+      "height": 681,
+      "caption": "回到灯火",
+      "id": "p15",
+      "order": 15,
+      "focus": 50,
+      "wide": false
+    },
+    {
+      "url": "/plates/Editorial16.webp",
+      "width": 1024,
+      "height": 576,
+      "caption": "山的背面",
+      "id": "p16",
+      "order": 16,
+      "focus": 50,
+      "wide": false
+    }
+  ],
+  "chapters": [
+    {
+      "start": 1,
+      "title": "入林",
+      "text": "穿过雾气，松针盖住了路面。"
+    },
+    {
+      "start": 7,
+      "title": "风口",
+      "text": "脚下的碎石渐渐让位于雪。"
+    },
+    {
+      "start": 13,
+      "title": "返程",
+      "text": "天黑前，回望来时的方向。"
+    }
+  ],
+  "display": {
+    "templateId": "Editorial",
+    "gap": 16,
+    "columns": 3
+  }
+}
