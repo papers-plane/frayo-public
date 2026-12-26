@@ -527,6 +527,7 @@ pub async fn explore(
 #[derive(serde::Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum SemanticRequest {
+    Classify { refresh: bool },
     Status,
     Seeds {
         after: String,
@@ -561,6 +562,7 @@ pub async fn semantic_library(
         response((|| {
             let mut db = catalogs.library(&library)?;
             match request {
+                SemanticRequest::Classify { refresh } => crate::semantic::classification::read(&mut db, &worker, refresh),
                 SemanticRequest::Seeds { after } => crate::semantic::seeds(&db, &after),
                 SemanticRequest::Status => jobs.status(&db, &library),
                 SemanticRequest::Load => Ok(worker.semantic(serde_json::json!({"action":"load"}))?),

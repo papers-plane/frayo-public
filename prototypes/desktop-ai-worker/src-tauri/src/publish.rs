@@ -46,6 +46,8 @@ struct StorySlot {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Selection {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    creative: Option<Value>,
     #[serde(default)]
     page: Option<Page>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -265,6 +267,9 @@ impl Publisher {
         let target: Selection = serde_json::from_str(&raw)?;
         let origin = server::origin(&target.origin)?;
         let capabilities = upload_request(&origin, "GET", "capabilities", false, None)?;
+        if target.creative.is_some() {
+            require_creative(&origin,&capabilities)?;
+        }
         if capabilities["upload"]["kind"] != "server-multipart-v1"
             || capabilities["upload"]["partBytes"] != PART_BYTES
         {
@@ -523,7 +528,10 @@ impl Publisher {
         let mut manifest = json!({"schemaVersion":2,"clientReleaseId":job,"siteId":target.site,"galleryId":target.gallery,
             "expectedGalleryRevision":live["revision"],"audience":target.audience.to_lowercase(),
             "items":items,"parts":parts.into_values().collect::<Vec<_>>()});
-        if let Some(page) = &target.page {
+        if let Some(site) = &target.creative {
+            manifest["schemaVersion"] = json!(5);
+            manifest["creative"] = project_site(site, target.binding, &target.keys)?;
+        } else if let Some(page) = &target.page {
             let cover = manifest["items"]
                 .get(page.cover_index)
                 .ok_or("封面不属于发布照片")?["id"]
@@ -831,8 +839,14 @@ pub async fn publish_start(
 ) -> std::result::Result<String, String> {
     if let Some(input) = selection.as_mut() {
         input.studio = studio_revision.is_some();
+        if let Some(creative)=&input.creative {
+            if !input.studio || input.page.is_some() || input.story_chapters.is_some() || server::origin(&input.origin).is_err() {
+                return Err("请绑定有效的 HTTPS 服务或本机审核目标".into())
+            }
+            project_site(creative,input.binding,&input.keys).map_err(|e|e.to_string())?;
+        }
         if let Some(revision) = studio_revision {
-            if input.all || input.page.is_none() || input.locations.is_none() {
+            if input.all || (input.page.is_none() && input.creative.is_none()) || input.locations.is_none() {
                 return Err("Studio 发布需要明确的照片顺序与来源".into());
             }
             let catalog_id = crate::studio::catalog_id(&state.catalogs, &library).map_err(|e| e.to_string())?;
@@ -975,3 +989,62 @@ fn local_https_resume() -> Result<()> {
     )?);
     Ok(())
 }
+
+// Creative v5 is opt-in, bound to the same verified sources and consent as Studio.
+fn require_creative(origin:&str, caps:&Value)->Result<()> {
+    if server::origin(origin).is_err() || caps["creativeSiteVersion"]!=1 || caps["desktopUpload"]!=2
+        || !caps["manifestVersions"].as_array().is_some_and(|v|v.contains(&json!(5))) {
+        return Err("此目标不支持新版网站审核，未上传。".into());
+    }
+    Ok(())
+}
+
+fn project_site(site:&Value, binding:Uuid, keys:&[String])->Result<Value> {
+    let bad="网站媒体与本次精选不匹配，请检查发布范围";
+    if keys.is_empty() || site["version"]!=1 || site.to_string().len()>1024*1024 {return Err(bad.into())}
+    let mut out=site.clone();
+    let mut ids=BTreeMap::new();
+    for k in keys {
+        if k.len()!=64 || !k.bytes().all(|b|b.is_ascii_hexdigit()) {return Err(bad.into())}
+        ids.insert(format!("photo-{k}"),json!(photo_id(binding,k)));
+    }
+    let convert=|v:&mut Value| -> Result<()> {
+        *v=ids.get(v.as_str().ok_or(bad)?).ok_or(bad)?.clone();
+        Ok(())
+    };
+    let media=out["media"].as_array_mut().ok_or(bad)?;
+    if media.len()!=keys.len() || ids.len()!=keys.len(){return Err(bad.into())}
+    let mut unique=std::collections::BTreeSet::new();
+    for m in media {
+        if m.as_object().ok_or(bad)?.keys().any(|key|key!="id"&&key!="alt") || !unique.insert(m["id"].to_string()){return Err(bad.into())}
+        convert(&mut m["id"])?;
+    }
+    for key in ["cover","logo"] {if let Some(id)=out.get_mut(key){convert(id)?}}
+    for page in out["pages"].as_array_mut().ok_or(bad)? {
+        if page["draft"]==true || (page["mode"]=="Blog" && page["published"]!=true){return Err(bad.into())}
+        if let Some(id)=page.get_mut("cover"){convert(id)?}
+        for b in page["blocks"].as_array_mut().ok_or(bad)? {
+            if let Some(shots)=b.get_mut("shots") {
+                for shot in shots.as_array_mut().ok_or(bad)? {convert(&mut shot["id"])?}
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[test]
+fn website_scope_and_capability(){
+    let k="a".repeat(64);let id=format!("photo-{k}");let binding=Uuid::new_v4();
+    let mut site=json!({"version":1,"logo":id,"media":[{"id":id,"alt":"QA"}],"pages":[{"cover":id,"blocks":[{"shots":[{"id":id}]}]}]});
+    let mapped=project_site(&site,binding,&[k.clone()]).unwrap();
+    assert_eq!(mapped["pages"][0]["blocks"][0]["shots"][0]["id"],json!(photo_id(binding,&k)));
+    assert_eq!(mapped["logo"],mapped["media"][0]["id"]);
+    site["media"][0]["src"]=json!("file:///ignored");
+    assert!(project_site(&site,binding,&[k]).is_err());
+    let caps=json!({"manifestVersions":[4,5],"creativeSiteVersion":1,"desktopUpload":2});
+    assert!(require_creative("http://127.0.0.1:9876",&caps).is_ok());
+    assert!(require_creative("https://example.org",&caps).is_ok());
+    assert!(require_creative("http://example.org",&caps).is_err());
+    assert!(require_creative("http://localhost",&json!({"manifestVersions":[4]})).is_err());
+}
+

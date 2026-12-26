@@ -63,6 +63,8 @@ def plan(db, site, gallery, actor, audience, references):
                       (site,ref.galleryId,ref.releaseId)).fetchone():
             raise HTTPException(409,"来源版本已撤回")
         manifest=frozen_manifest(release)
+        if manifest.creative:
+            raise HTTPException(409,"新版网站请从桌面工作稿重新生成，不能只复制照片")
         original=get_gallery(db,site,ref.galleryId)
         recorded_audience = manifest.audience or release["audience_at_creation"] or "friends"
         if recorded_audience != audience or original["audience"] != audience:

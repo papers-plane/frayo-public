@@ -12,6 +12,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg import Error as DatabaseError
 
+from api.creative import reader_dir
 from api.control import authorize, check_upload_device, release_status, upload_actor
 from api.devices import router as device_router
 from api.admin_auth import router as session_router
@@ -155,7 +156,8 @@ def capabilities():
         "diagnostics": 2 if mode() == "hosted" else None,
         "serverVersion": "0.1.0",
         "desktopPairing": 1, "apiMajor": 1,
-        "manifestVersions": [1, 2, 3, 4],
+        "manifestVersions": [1, 2, 3, 4, 5] if reader_dir() else [1, 2, 3, 4],
+        "creativeSiteVersion": 1 if reader_dir() else None,
         "desktopUpload": 2 if os.environ.get("FRAYO_PROTO_S3_ENDPOINT") else None,
         "renditionProfiles": ["jpeg-display"],
         "maxManifestBytes": MAX_MANIFEST_BYTES,
@@ -230,6 +232,8 @@ def save_release(
             manifest, digest = parse_manifest(raw, supplied_digest)
         except (ValueError, RecursionError):
             raise HTTPException(422, "Invalid manifest or digest") from None
+        if manifest.creative and not reader_dir():
+            raise HTTPException(409, "Creative Site v1 reader unavailable")
         if (manifest.schemaVersion >= 2) != bool(device):
             raise HTTPException(403, "Manifest version is not authorized for this device")
         if (manifest.siteId, manifest.galleryId) != (site_id, gallery_id):

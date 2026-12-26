@@ -1,0 +1,11 @@
+export type Device="desktop"|"tablet"|"mobile";
+export type Style={ratio?:string;fit?:"cover"|"contain";x?:number;y?:number;gap?:number;columns?:number;width?:number;height?:number;radius?:number;align?:"left"|"center"|"right";size?:number;color?:string;background?:string;hidden?:boolean;reverse?:boolean;weight?:number;line?:number;margin?:number};
+export type Media={id:string;src:string;alt:string;width:number;height:number};
+export type Shot={id:string;caption?:string;style?:Style;mobile?:Style;tablet?:Style};
+export const layouts=["Masonry","Justified","Grid","Aspect Grid","Magazine","Full Width","Split","Editorial","Carousel","Slideshow","Mosaic","Mixed"] as const;
+export type Layout=typeof layouts[number];
+export type Block={id:string;version:1;kind:"heading"|"text"|"photos"|"compare"|"quote"|"divider"|"space"|"chapter"|"parameters"|"video"|"related"|"toc";text?:string;rich?:object;layout?:Layout;shots?:Shot[];style?:Style;tablet?:Style;mobile?:Style;target?:string};
+export type Page={draft?:boolean;nav?:boolean;blogIndex?:boolean;id:string;mode:"Gallery"|"Story"|"Blog";title:string;template:string;blocks:Block[];slug:string;seoTitle?:string;published?:boolean;description?:string;author?:string;date?:string;category?:string;tags?:string[];pinned?:boolean;archived?:boolean;cover?:string;style?:Style;mobile?:Style;tablet?:Style};
+export type Site={description?:string;logo?:string;cover?:string;defaultTemplate?:string;home?:string;version:1;id:string;title:string;pages:Page[];media:Media[]};
+export const uid=()=>crypto.randomUUID() as string;
+export type EditorProps={site:Site;page:Page;change:(site:Site)=>void;open:(pageId:string)=>void;undo:()=>void;redo:()=>void;canUndo:boolean;canRedo:boolean;preview:()=>void};

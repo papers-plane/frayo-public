@@ -211,6 +211,8 @@ fn deleting_shared_draft_preserves_other_drafts_and_catalog() -> Result<()> {
         let mut body = json!({"id": draft, "title": draft, "picks": ["independent"]});
         if let Some(source) = source {
             body["libraryId"] = json!(source);
+        } else {
+            body["classificationReview"] = json!({"content":{"reject":["toy"]}});
         }
         store(&catalogs, Some((draft.clone(), 0, body)))?;
     }
@@ -222,7 +224,8 @@ fn deleting_shared_draft_preserves_other_drafts_and_catalog() -> Result<()> {
     assert!(delete_shared_draft(&catalogs, &id, 1).is_err());
     let rows = store(&catalogs, None)?;
     assert_eq!(rows.len(), 2);
-    assert!(rows.iter().any(|row| row["id"] == library));
+    assert!(rows.iter().any(|row| row["id"] == library &&
+        row["classificationReview"]["content"]["reject"][0] == "toy"));
     assert!(rows.iter().any(|row| row["id"] == survivor && row["picks"] == json!(["independent"])));
     assert_eq!(std::fs::read(catalog)?, before);
     Ok(())

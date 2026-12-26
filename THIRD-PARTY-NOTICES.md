@@ -23,3 +23,5 @@
 - Gallery 随站点提供 /gallery/assets/THIRD-PARTY-0.8.4.txt，对应源码 visitor-web/public/assets 下同名文件。发送给浏览器的代码仍保留第三方声明。
 - 地图、地名采用 Natural Earth 公有领域数据，说明见 [BRAND](BRAND.md)。Python 包、PostgreSQL 与 SeaweedFS 为外部安装依赖。licenses 目录中的原文仅适用于相应组件，不构成 Docker 镜像的完整许可包。
 
+
+[Windows 0.9.0-alpha.7 补充声明、依赖清单、示例图片和对应源码](docs/alpha7.md)

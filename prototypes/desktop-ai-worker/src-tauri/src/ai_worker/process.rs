@@ -25,6 +25,12 @@ impl Process {
         backend: &str,
     ) -> Result<(Self, Value), &'static str> {
         let mut command = Command::new(python);
+        if python.ends_with("runtime/python.exe") {
+            let root = python.parent().unwrap().parent().unwrap();
+            command.env("FRAYO_MODEL_DIR",root.join("models/siglip-base-patch16-224/7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"))
+                .env("FRAYO_TRANSLATION_MODEL_DIR",root.join("models/opus-mt-zh-en/cf109095479db38d6df799875e34039d4938aaa6"))
+                .env("LOCALAPPDATA",root.join("cache"));
+        }
         command
             .args(["-I", "-B", "-u"])
             .arg(script)
@@ -114,6 +120,7 @@ impl Process {
         }
         self.snapshot = reply.get_mut("health").map(Value::take);
         match reply.get("error").and_then(Value::as_str) {
+            Some("cuda_device_failed")=>Err("cuda_device_failed"),
             Some("cuda_unavailable") => Err("cuda_unavailable"),
             Some("runtime_missing") => Err("runtime_missing"),
             Some("backend_init_failed") => Err("backend_init_failed"),

@@ -140,7 +140,9 @@ def release_detail(request: Request, site_id: UUID, gallery_id: UUID, release_id
         media = media_processing_status(db, release) if not row["withdrawn"] else None
         media_jobs = (admin_media_jobs(db, release, denied, owner=actor["role"] == "owner")
                       if media and media["required"] and not media["ready"] else [])
-        return {**row,"page":manifest.page,"state":stage(row),"items":items,"reviews":reviews,"publicationHistory":history,
+        return {**row,"page":manifest.page,
+                "creative":manifest.creative if actor["role"] in ("reviewer","publisher","owner") and not denied and not row["withdrawn"] else None,
+                "state":stage(row),"items":items,"reviews":reviews,"publicationHistory":history,
                 "mediaProcessing":media,"mediaJobs":media_jobs,
                 "canReview":actor["role"] in ("owner","reviewer") and actor["id"]!=row["author_id"]
                     and row["state"]=="pending_review" and not row["withdrawn"],

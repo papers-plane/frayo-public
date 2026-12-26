@@ -1,0 +1,23 @@
+.paper4{container-type:inline-size;min-height:100%;overflow-wrap:anywhere;font-size:16px;line-height:1.65;color-scheme:light}
+.paper4 .mast4{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:16px 0;border-block:1px solid #8885;font-size:14px}
+.paper4 .mast4 b{margin-right:auto;letter-spacing:.13em;text-transform:uppercase}
+.paper4 .mast4 button,.studio-ui .paper4 .mast4 button{background:transparent;color:inherit;padding:0;border:none;font:inherit;cursor:pointer}
+.paper4 .mast4 button:is(:hover,[aria-current=true]){text-decoration:underline;text-underline-offset:6px}
+.paper4 header{padding:clamp(28px,5cqw,84px) 0 14px}
+.paper4 .kicker4{letter-spacing:.17em;font-size:12px;text-transform:uppercase;opacity:.72}
+article.paper4 header h1{font-size:clamp(32px,5cqw,86px);font-weight:500;line-height:1.12;letter-spacing:-.035em;margin:14px 0}
+article.paper4 header p{max-width:65ch;color:inherit;opacity:.8;font-size:clamp(16px,1.5cqw,22px)}
+article.paper4 section[data-block]{margin-inline:auto;position:relative}
+article.paper4 section[data-current=true]{outline:2px solid var(--blue);outline-offset:3px}
+article.paper4 section h2{font-size:clamp(22px,3.1cqw,42px);margin:0;letter-spacing:-.025em}
+article.paper4 section p{color:inherit;line-height:inherit}
+.paper4 blockquote{margin:1em 0;padding:0 1em;border-left:3px solid currentColor;font-size:1.35em}
+.paper4 pre{white-space:pre-wrap}.paper4 button{cursor:pointer}.paper4 figure{margin:0}
+.paper4[data-view=mobile] .mast4 b{flex-basis:100%}
+.paper4 .cs-posts{margin:28px 0}
+.paper4 img{max-width:100%}
+.cs4-shell{height:100dvh;display:flex;flex-direction:column;color:var(--ink);background:var(--paper);width:100%;min-height:0}
+.cs4-shell>.cs4-top{padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cs4-top strong{margin-right:auto}.cs4-top select{max-width:220px}.cs4-pop{padding:12px;max-height:38vh;overflow:auto;background:var(--bg)}
+.cs4-top button.cs4-primary{background:var(--blue);color:white}
+.cs4-scroll{overflow:auto;flex:1;background:var(--mat);min-height:0}.cs4-view{margin:auto;max-width:100%;min-height:100%}

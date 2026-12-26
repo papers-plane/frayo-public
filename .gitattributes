@@ -2,3 +2,6 @@
 *.jpg binary
 *.webp binary
 *.ico binary
+licenses/** linguist-vendored
+prototypes/desktop-ai-worker/src-tauri/legal/** linguist-vendored
+prototypes/desktop-ai-worker/src-tauri/nsis/installer.nsi linguist-vendored

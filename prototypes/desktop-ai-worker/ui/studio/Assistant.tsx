@@ -35,6 +35,7 @@ type Props = {
   open: (ps: Photo[]) => void;
   save: (a: Album) => void;
   openAnalysis: () => void;
+  setup: () => void;
 };
 export function modelIssue(health?: Health) {
   const availability = health?.info?.semantic_availability;
@@ -76,11 +77,11 @@ function useLibraryAi(library: string) {
   return { health, stats, rpc, pollError };
 }
 
-export function LibraryAnalysis({ a, all, allowIndex, expanded }: Pick<Props, "a" | "all"> & { allowIndex: boolean; expanded: boolean }) {
+export function LibraryAnalysis({ a, all, allowIndex, expanded, setup }: Pick<Props, "a" | "all" | "setup"> & { allowIndex: boolean; expanded: boolean }) {
   const { health, stats, rpc, pollError } = useLibraryAi(catalogId(a));
   const [busy, wait] = useState(false);
   const [actionError, fail] = useState("");
-  const [backend, selectBackend] = useState("cuda");
+  const [backend, selectBackend] = useState("cpu");
   const [batch, selectBatch] = useState(4);
   const readable = all.filter((p) => !p.missing);
   const start = (retry: boolean) => rpc("start", {
@@ -149,11 +150,15 @@ export function LibraryAnalysis({ a, all, allowIndex, expanded }: Pick<Props, "a
       <div className="row">
         {!["ready", "starting", "restarting"].includes(state ?? "") && (
           <>
-            <select aria-label="分析设备" disabled={busy || workerBusy} value={backend} onChange={(e) => selectBackend(e.target.value)}>
+            <button className="primary" onClick={setup}>设置本地 AI</button>
+            <details>
+              <summary>高级启动</summary>
+              <select aria-label="分析设备" disabled={busy || workerBusy} value={backend} onChange={(e) => selectBackend(e.target.value)}>
               <option value="cuda">CUDA · FP16</option>
               <option value="cpu">CPU · FP32</option>
             </select>
-            <button disabled={busy || workerBusy} onClick={() => run(() => invoke("ai_worker_start", { backend }))}>启动 Worker</button>
+              <button disabled={busy || workerBusy} onClick={() => run(() => invoke("ai_worker_start", { backend }))}>启动 AI</button>
+            </details>
           </>
         )}
         {ready && <label>批量 <select disabled={busy || workerBusy} value={batch} onChange={(e) => selectBatch(Number(e.target.value))}>
@@ -180,7 +185,7 @@ export function LibraryAnalysis({ a, all, allowIndex, expanded }: Pick<Props, "a
   );
 }
 
-export function Assistant({ a, all, indexed, scoped, edit, open, save, openAnalysis }: Props) {
+export function Assistant({ a, all, indexed, scoped, edit, open, save, openAnalysis, setup }: Props) {
   const [full, setFull] = useState(false);
   const [query, ask] = useState("");
   const [busy, wait] = useState(false);
@@ -203,7 +208,7 @@ export function Assistant({ a, all, indexed, scoped, edit, open, save, openAnaly
   const activeFilters = plan.filters.filter((filter) => !ignoredFilters.includes(filter.kind));
   const searchBlock = !health || !stats
     ? pollError ? "暂时无法读取 AI 搜索状态。正在重试。" : "正在检查 AI 搜索状态…"
-    : !ready ? "本机 AI 运行时未就绪。日期、相机和标签筛选仍可用。"
+    : !ready ? "请先启用本地 AI。日期、相机和标签筛选仍可用。"
       : issue ? issue
         : !stats.processed ? "图库暂无内容索引，请先分析照片。" : "";
   async function run(fn: () => Promise<unknown>) {
@@ -364,6 +369,7 @@ export function Assistant({ a, all, indexed, scoped, edit, open, save, openAnaly
       </p>}
       {searchMode === "semantic" && searchBlock && (plan.text || !activeFilters.length) && <>
         <p role="status">{searchBlock}</p>
+        {(!ready || issue) && <button type="button" className="primary" onClick={setup}>设置本地 AI</button>}
         <button type="button" onClick={openAnalysis}>查看本机 AI 和索引</button>
       </>}
       <div className="choices queries">

@@ -1,5 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod ai_distribution;
+#[cfg(windows)]
+use ai_distribution::setup_root;
+#[cfg(windows)]
+mod ai_setup;
 mod ai_worker;
 mod analysis_store;
 mod catalog;
@@ -38,6 +44,7 @@ mod publish {
     #[tauri::command]
     pub fn publish_status() -> Option<()> { None }
 }
+mod local_preview;
 mod queries;
 mod scan;
 mod semantic;
@@ -52,8 +59,13 @@ fn main() {
     #[cfg(windows)]
     windows_startup::install_error_hook();
     let app = tauri::Builder::default()
+        .manage(local_preview::Preview::default())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            #[cfg(windows)]
+            if app.config().identifier == "com.frayo.ai097.qa" {
+                let _ = server::CREDENTIAL_SCOPE.set("AI097QA");
+            }
             #[cfg(windows)]
             if app.config().identifier == "com.frayo.beta01" {
                 let _ = server::CREDENTIAL_SCOPE.set("Beta01");
@@ -126,6 +138,10 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            local_preview::preview_manage,
+            ai_setup::ai_setup_status,
+            ai_setup::ai_setup_action,
+            ai_setup::ai_cache::ai_cache_manage,
             ai_worker::ai_worker_start,
             ai_worker::ai_worker_stop,
             ai_worker::ai_worker_health,

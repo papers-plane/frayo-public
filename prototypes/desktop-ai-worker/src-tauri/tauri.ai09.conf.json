@@ -1,0 +1,40 @@
+{
+  "productName": "FRAYO AI 097 QA",
+  "version": "0.9.0-alpha.7",
+  "identifier": "com.frayo.ai097.qa",
+  "mainBinaryName": "frayo-ai097-qa",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "dragDropEnabled": false,
+        "title": "FRAYO AI 097 QA",
+        "width": 1280,
+        "height": 730,
+        "minWidth": 660,
+        "minHeight": 550
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' blob: data:; style-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "publisher": "frayo",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
+        "compression": "zlib"
+      }
+    },
+    "resources": {
+      "legal/THIRD-PARTY-NOTICES.txt": "legal/THIRD-PARTY-NOTICES.txt",
+      "legal/COPYRIGHT-library.html": "legal/COPYRIGHT-library.html"
+    }
+  }
+}

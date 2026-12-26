@@ -119,9 +119,12 @@ export function Connection({ library, onTargetChange }: { library?: string; onTa
     <legend>服务器与设备授权</legend>
     <p>{savedOrigin ? `当前服务器 ${savedOrigin}` : "尚未连接服务器"}</p>
     {account && <p>当前账号 ID {account}</p>}
-    <label>服务器地址 <input placeholder="https://photos.example.org" value={origin} onChange={e => {
+    <label>服务器地址 <input aria-describedby="service-origin-help" placeholder="https://photos.example.org" value={origin} onChange={e => {
       reset(); setChecking(false); setOrigin(e.target.value); setPassword(""); setFormError(undefined); setStatus("地址已更改，请检测连接");
     }} /></label>
+    <p id="service-origin-help">{/^https?:[/][/]127[.]0[.]0[.]1([:/]|$)/i.test(origin.trim())
+      ? "127.0.0.1 指这台电脑。连接远程服务器前，请先建立本地端口转发并保持隧道开启。"
+      : "请填支持客户端连接的 HTTPS 根地址或本地隧道地址，不要附加 /admin/ 或 /gallery/。"}</p>
     <button disabled={!origin.trim()} onClick={() => void run(async () => {
       const address=await call<string>("configure");
       await call("probe");

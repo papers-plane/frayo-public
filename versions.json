@@ -1,0 +1,16 @@
+{
+  "desktopQA": "0.9.0-alpha.7",
+  "desktopPreview": "0.8.4",
+  "desktopPackage": "0.2.2",
+  "server": "0.1.0",
+  "gallery": "0.1.0",
+  "themeAPI": [1, 2],
+  "sdk": "1.0.0",
+  "serverMigration": "019",
+  "library": "008",
+  "runtime": "cpu-2",
+  "gpuRuntime": "cu128-1",
+  "taxonomy": "photo-1",
+  "semantic": "7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+  "translate_query": "cf109095479db38d6df799875e34039d4938aaa6"
+}

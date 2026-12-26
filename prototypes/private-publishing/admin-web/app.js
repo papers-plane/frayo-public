@@ -1,4 +1,5 @@
 import {api,el,table,toolbar,panel,field,input,select,status,date,bytes,short,name,values} from "./core.js";
+import {retryPlan} from "./media-retry.js";
 import {readStoryDraft} from "./story-import.js";
 
 const main=document.querySelector("#workspace"), nav=document.querySelector("#nav");
@@ -29,8 +30,8 @@ async function perform(action, text="已保存"){
   main.inert=nav.inert=account.inert=true;
   show("正在保存…");
   try{
-    await action();
-    show(text);
+    const result=await action();
+    show(typeof text==="function"?text(result):text);
     await render();
   }catch(e){error(e);}
   finally{
@@ -54,6 +55,8 @@ function form(fields,label,submit){
   return node;
 }
 function login(){
+  nearViewport.disconnect();
+  thumbnails.length=0;
   ++generation;
   nav.replaceChildren();account.replaceChildren();
   main.replaceChildren(el("h1",{},"登录管理后台"),panel(null,form([
@@ -100,6 +103,30 @@ function switcher(showGallery=true){
   return toolbar(field("Site",first),showGallery?field("Gallery",second):null,
     state.role?el("span",{class:"tag"},status(state.role)):null);
 }
+// Keep review thumbnails below the four shared delivery slots. Deferring
+// src until a card approaches the viewport also covers collapsed chapters.
+const thumbnails=[];
+let loadingThumbnails=0;
+function drainThumbnails(){
+  while(loadingThumbnails<3 && thumbnails.length){
+    const image=thumbnails.shift();
+    if(!image.isConnected)continue;
+    loadingThumbnails++;
+    image.src=image.dataset.preview;
+    image.decode().catch(()=>{}).finally(()=>{
+      loadingThumbnails--;
+      drainThumbnails();
+    });
+  }
+}
+const nearViewport=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting || target.hasAttribute("src") || thumbnails.includes(target))continue;
+    nearViewport.unobserve(target);
+    thumbnails.push(target);
+  }
+  drainThumbnails();
+},{rootMargin:"350px"});
 async function render(){
   if(!state.user){login();return;}
   const serial=++generation;
@@ -121,7 +148,12 @@ async function render(){
     }else if(["people","audit"].includes(state.tab)&&!state.site){
       nodes=[el("p",{},"当前账号没有站点。")];
     }else nodes=await views[state.tab]();
-    if(serial===generation)main.replaceChildren(el("h1",{},tabs.find(x=>x[0]===state.tab)[1]),...nodes);
+    if(serial===generation){
+      nearViewport.disconnect();
+      thumbnails.length=0;
+      main.replaceChildren(el("h1",{},tabs.find(x=>x[0]===state.tab)[1]),...nodes);
+      main.querySelectorAll("img[data-preview]").forEach(img=>nearViewport.observe(img));
+    }
   }catch(e){
     if(serial===generation){
       if(e.status!==401)main.replaceChildren(el("h1",{},"读取失败"),button("重试",()=>void render()));
@@ -316,6 +348,65 @@ function chapterEditor(path, theme, releaseId, items, state){
   return panel("版本主题及章节",el("p",{},title),el("p",{},"按发布顺序分配每张照片。封面从本章选择。"),importer,editor);
 }
 
+// Render only known structural tags. Review must not navigate to author URLs,
+// load remote resources, or infer media access from the creative document.
+function creativeReview(r,release){
+  const site=r.creative;
+  if(!site||r.withdrawn)return null;
+  const photos=new Map(r.items.map(item=>[item.id,item]));
+  const alt=new Map(site.media.map(m=>[m.id,m.alt]));
+  const pages=new Map(site.pages.map(p=>[p.id,p.title]));
+  function image(id,label,caption){
+    const item=photos.get(id);
+    const part=["thumbnail","display"].map(role=>{
+      const entry=item?.renditions?.[role];
+      return entry?.verified&&entry.url==="/api/v1/admin"+release+"/media/"+id+"/"+role?entry:null;
+    }).find(Boolean);
+    return el("article",{class:"photo"},
+      part?el("img",{"data-preview":part.url,alt:alt.get(id)||item.name,decoding:"async",
+        onerror:e=>e.currentTarget.replaceWith(el("small",{},"预览不可用"))}):el("small",{},"预览不可用"),
+      el("p",{},label+" · "+(item?.name||"未找到照片")),
+      caption?el("p",{},caption):null,alt.get(id)?el("small",{},"替代文字 · "+alt.get(id)):null);
+  }
+  const tags=new Map(Object.entries({doc:"div",paragraph:"p",blockquote:"blockquote",bulletList:"ul",
+    orderedList:"ol",listItem:"li",codeBlock:"pre",table:"table",tableRow:"tr",tableCell:"td",
+    tableHeader:"th",hardBreak:"br",horizontalRule:"hr"}));
+  const marks=new Map(Object.entries({bold:"strong",italic:"em",strike:"s",code:"code",underline:"u",highlight:"mark"}));
+  function rich(node){
+    if(node.type==="text"){
+      let value=node.text;
+      for(const mark of node.marks||[]){
+        if(marks.has(mark.type))value=el(marks.get(mark.type),{},value);
+        if(mark.type==="link")value=el("span",{},value,el("small",{},"（链接 · "+mark.attrs?.href+"）"));
+      }
+      return value;
+    }
+    const tag=node.type==="heading"?"h4":tags.get(node.type);
+    if(!tag)return el("small",{},"无法预览此内容");
+    const children=(node.content||[]).map(rich);
+    return tag==="table"?el(tag,{},el("tbody",{},children)):el(tag,{},children);
+  }
+  const labels=new Map(Object.entries({heading:"标题",chapter:"章节",text:"正文",photos:"图组",compare:"前后对比",
+    quote:"引用",space:"留白",divider:"分隔线",parameters:"摄影参数",video:"视频占位",related:"关联页面",toc:"目录"}));
+  function block(b,i){
+    const shots=b.shots||[];
+    return el("section",{},el("small",{class:"muted"},[i+1,labels.get(b.kind)||"其他区块",b.layout,
+      b.style?.hidden?"默认隐藏":"",b.mobile?.hidden?"手机隐藏":""].filter(Boolean).join(" · ")),
+      shots.length?el("div",{class:"photo-grid"},shots.map((s,n)=>image(s.id,
+        [b.kind==="compare"?(n?"后":"前"):"图 "+(n+1),s.style?.ratio??b.style?.ratio,
+         s.style?.hidden?"隐藏":""].filter(Boolean).join(" · "),s.caption))):null,
+      b.rich?rich(b.rich):b.text?el(["heading","chapter"].includes(b.kind)?"h3":b.kind==="quote"?"blockquote":"p",{},b.text):null,
+      b.kind==="divider"?el("hr"):null,b.target?el("p",{},pages.get(b.target)||"关联页面不可用"):null);
+  }
+  return panel("网站内容审核",el("h3",{},site.title),el("p",{},site.description||""),
+    el("small",{},"按页面和区块顺序核对文字、图注与媒体。缩略图显示完整画面，链接仅展示地址。"),
+    site.logo||site.cover?el("div",{class:"photo-grid"},site.logo?image(site.logo,"网站标志"):null,
+      site.cover?image(site.cover,"网站封面"):null):null,
+    ...site.pages.map((p,i)=>el("details",{open:i===0},el("summary",{},(i+1)+" · "+p.title+" · "+p.template),
+      el("p",{class:"muted"},[site.home===p.id?"首页":"",p.mode,"/"+p.slug,p.author,p.date,p.category,...p.tags||[]].filter(Boolean).join(" · ")),
+      p.description?el("p",{},p.description):null,p.seoTitle?el("p",{},"搜索标题 · "+p.seoTitle):null,
+      p.cover?el("div",{class:"photo-grid"},image(p.cover,"页面封面")):null,p.blocks.map(block))));
+}
 async function details(id){
   const gallery=current(), publicationPath=galleryPath()+"/publications";
   const release=releasePath(id), r=await get(release);
@@ -340,7 +431,8 @@ async function details(id){
     const image=item.renditions.thumbnail?.url||item.renditions.display?.url;
     const check=input("review-item",item.id,{type:"checkbox","aria-label":"选择 "+item.name});
     checks.push(check);
-    return el("article",{class:"photo"},image?el("img",{src:image,loading:"lazy",decoding:"async",alt:item.name}):el("p",{},"预览不可用"),
+    return el("article",{class:"photo"},image?el("img",{"data-preview":image,decoding:"async",alt:item.name,
+      onerror:e=>e.currentTarget.replaceWith(el("small",{},"预览不可用"))}):el("p",{},"预览不可用"),
       el("p",{},item.name),item.approvedCapture?el("details",{},el("summary",{},"申请展示的拍摄信息"),
         ...Object.entries(item.approvedCapture).filter(([,value])=>value!=null).map(([field,value])=>
           el("p",{},field+" · "+value))):null,item.caption&&item.caption!==item.name?el("p",{class:"muted"},item.caption):null,
@@ -359,6 +451,7 @@ async function details(id){
   return panel("版本 "+short(id),el("p",{},[name(gallery),status(r.state),status(r.audience),
     r.device_label||"Web / 旧版本",date(r.created_at),r.photo_count+" 张",bytes(r.reserved_bytes),
     r.allVerified?"完整性已核对":"部分不可用"].join(" · ")),
+    creativeReview(r,release),
     releaseTheme ? chapterEditor(chapterPath,releaseTheme,r.id,r.items,r.state) : null,
     el("details",{},el("summary",{},"版本技术信息"),el("small",{},"清单 SHA-256 "+r.manifest_sha256),
       r.page?el("pre",{},JSON.stringify(r.page,null,2)):null),
@@ -411,10 +504,19 @@ function mediaProgress(media,jobs,items,release){
       job.canRetry?button(retry,()=>act("retry","已加入媒体处理队列")):
         job.canCancel?button("取消处理",()=>act("cancel","取消请求已受理")):null];
   });
+  const plan=retryPlan(release,jobs,post);
+  const retryAll=()=>{
+    if(saving||!confirm(`重试当前版本的 ${plan.count} 个失败任务？已完成、已取消和其他版本的任务不受影响。`))return;
+    void perform(()=>plan.run((n,total)=>show(`正在提交重试 ${n} / ${total}…`)),
+      ({accepted,skipped,unknown})=>`已加入队列 ${accepted} 项。`
+        +(skipped?`状态已变化，跳过 ${skipped} 项。`:"")
+        +(unknown?`另有 ${unknown} 项未确认，请检查连接并刷新媒体状态。`:"请刷新媒体状态查看处理进度。"));
+  };
   const failures=media.failed?`，失败或取消 ${media.failed} 项`:"";
   return el("section",{class:"media-jobs","aria-label":"照片处理"},
     el("p",{class:"hint",role:"status"},progress+failures+"。处理完成后可发布。"),
-    toolbar(button("刷新媒体状态",()=>render())),
+    toolbar(button("刷新媒体状态",()=>render()),
+      plan.count?button(`重试当前版本失败任务（${plan.count}）`,retryAll):null),
     rows.length?el("details",{open:media.failed>0},el("summary",{},"查看媒体任务"),
       table(["照片副本","状态","尝试次数","说明","操作"],rows)):null);
 }

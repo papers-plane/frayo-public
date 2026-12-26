@@ -1,5 +1,7 @@
 # FRAYO
 
+**[试用 0.9 摄影网站编辑器](https://github.com/papers-plane/frayo-public/releases/tag/v0.9.0-alpha.7)** · Windows x64 独立试用版，可选含四张样片的体验包。无需服务器即可创作、预览和导出 HTML。
+
 > [下载 Windows 0.8.4 Preview](https://github.com/papers-plane/frayo-public/releases/tag/v0.8.4-preview) · 未签名，请先校验。Windows 截图沿用 0.8.3 合成示例。[第三方声明](THIRD-PARTY-NOTICES.md) · [模型](MODEL-LICENSES.md)
 
 [English](README.en.md) · [Windows 下载](docs/release-preview/DOWNLOAD.md) · [中文说明书](docs/release-preview/USER-MANUAL-ZH.md) · [试用反馈](docs/release-preview/FEEDBACK-ZH.md)
@@ -59,3 +61,9 @@ FRAYO 是面向摄影爱好者的本地优先 AI 照片管理与自托管画廊�
 
 
 [Build & self-hosting / 构建与自托管](BUILD.md) · [社区 / Community](COMMUNITY.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+
+## 源码入口
+
+prototypes 是当前可构建源码目录，名称沿用研发阶段。Desktop、Gallery 和 Kit 都从这里构建。见 [架构与导航](ARCHITECTURE.md)、[构建说明](BUILD.md) 和 [独立版本清单](versions.json)。QA 版本不代表公开发行。
+
+[0.9 试用版构建来源、第三方补充声明和对应源码](docs/alpha7.md)

@@ -329,3 +329,56 @@ runpy.run_path({}, run_name="__main__")
         assert!(info["memory"].is_null());
     }
 }
+
+#[test]
+fn fallback_contract_only_for_automatic_device_errors() {
+    for reason in ["cuda_unavailable","out_of_memory","cuda_device_failed"] {
+        assert!(super::may_fallback(Backend::Cuda,true,reason));
+        assert!(!super::may_fallback(Backend::Cuda,false,reason));
+        assert!(!super::may_fallback(Backend::Cpu,true,reason));
+    }
+    for reason in ["invalid_request","runtime_missing","model_hash_mismatch","model_missing","model_revision_mismatch","invalid_embedding","backend_init_failed","permission_denied","semantic_inference_failed","semantic_dependencies_missing"] {
+        assert!(!super::may_fallback(Backend::Cuda,true,reason));
+    }
+}
+
+#[test]
+#[ignore="requires isolated Python to simulate device errors over the real worker protocol"]
+fn simulated_cuda_retry_keeps_uncommitted_request() {
+    let python=std::path::PathBuf::from(std::env::var_os("FRAYO_QA_SIM_PYTHON").unwrap());
+    let temp=tempfile::tempdir().unwrap();
+    let script=temp.path().join("stub.py");
+    fs::write(&script,r#"
+import sys,json
+backend=sys.argv[-1]
+def emit(i,**fields):
+    print(json.dumps(dict(v=1,id=i,**fields)),flush=True)
+emit(0,result=dict(backend=backend))
+for line in sys.stdin:
+    req=json.loads(line)
+    i=req["id"]
+    if req["method"]=="shutdown":
+        emit(i,result={})
+        break
+    if backend=="cuda":
+        emit(i,error=req["fault"])
+        continue
+    state=dict(backend="cpu",device="cpu",semantic_loaded=False)
+    emit(i,health=state,result=dict(backend="cpu",device="cpu",loaded=False,marker=req["marker"],space="google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed/rgb224-bicubic-v1"))
+"#).unwrap();
+    for (automatic,fault,retry) in [(true,"out_of_memory",true),(true,"cuda_device_failed",true),(false,"out_of_memory",false),(true,"model_hash_mismatch",false)] {
+        let worker=Supervisor::default();
+        worker.start_selected(python.clone(),script.clone(),Backend::Cuda,automatic).unwrap();
+        ready(&worker);
+        let result=worker.semantic(serde_json::json!({"action":"images","fault":fault,"marker":"batch-17"}));
+        if retry {
+            assert_eq!(result.unwrap()["marker"],"batch-17");
+            assert_eq!(worker.health().backend,Some(Backend::Cpu));
+            assert_eq!(worker.health().fallback_reason,Some(fault));
+        }else{
+            assert_eq!(result.unwrap_err(),fault);
+            assert_eq!(worker.health().backend,Some(Backend::Cuda));
+        }
+        worker.stop();
+    }
+}

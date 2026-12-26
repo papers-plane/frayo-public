@@ -926,6 +926,13 @@
   align-self: flex-start;
   margin-top: 16px;
 }
+@media (max-height: 620px) {
+  .studio .sheet.local-ai-settings {
+    margin-top: 0;
+    padding: var(--surface-gap);
+    gap: var(--control-gap);
+  }
+}
 @media (max-width: 1150px) {
   .studio .rail {
     width: 66px;
@@ -976,4 +983,26 @@
   .studio .filters input {
     width: 128px;
   }
+}
+
+@media (max-width:1199px) {
+.studio .panel[data-panel="智能筛选"] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 3;
+  box-shadow: var(--surface-shadow);
+}
+}
+.studio .smart-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  flex: none;
+}
+.studio .smart-chips button {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio .panel[data-panel="智能筛选"] .choices button {
+  white-space: normal;
 }

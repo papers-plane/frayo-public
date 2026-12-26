@@ -1,0 +1,227 @@
+#!/usr/bin/env -S python3 -B
+"""FRAYO v5 isolated self-hosting CLI. One project per instance."""
+import argparse
+import json
+from ipaddress import IPv4Address
+import os
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+from deploy.selfhost_runtime import (
+    DEPLOY, STATE, REQUIRED_VARS, local_docker, compose_runner, prepare,
+    provision, start_existing, write_private, network_override,
+)
+from deploy.selfhost_recovery import (
+    VOLUMES, backup, restore, docker_output, volume_names, inspect_containers, sha256,
+)
+
+
+def values(state):
+    env = state / ".env"
+    if state.is_symlink() or env.is_symlink() or state.stat().st_mode & 0o077:
+        raise ValueError("实例目录权限异常。")
+    data = dict(line.split("=", 1) for line in env.read_text().splitlines())
+    if any(not re.fullmatch("[0-9a-f]{48}", data.get(k, "")) for k in (*REQUIRED_VARS, "QA_SETUP_CODE")):
+        raise ValueError("实例配置不完整，请保留现场并检查备份。")
+    return data
+
+
+def check_package():
+    root = DEPLOY.parent
+    manifest = root / "SHA256SUMS"
+    for line in manifest.read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        path = root / name
+        if path.is_symlink() or not path.resolve().is_relative_to(root) or sha256(path) != digest:
+            raise ValueError("文件校验失败，请重新获取安装包。")
+    return sha256(manifest)
+
+
+def preflight(docker, project, state, port, existing):
+    version = docker_output(docker, "compose", "version", "--short")
+    disk = docker_output(docker, "info", "--format", "{{.DockerRootDir}}")
+    free = shutil.disk_usage(disk if os.access(disk, os.X_OK) else Path.home()).free
+    print(f"Linux {platform.freedesktop_os_release()['PRETTY_NAME']} · Compose {version}")
+    print(f"Docker 数据位置 {disk}，{'数据盘' if os.access(disk, os.X_OK) else '仅用户目录所在盘'}可用 {free / 2**30:.1f} GiB")
+    print(f"项目 {project}，配置 {state}，专用卷 {', '.join(VOLUMES)}，网络 backend / ingress")
+    print("当前容器和映射端口")
+    print(docker_output(docker, "ps", "-a", "--format", "{{.Names}} {{.Status}} {{.Ports}}") or "无")
+    owned = docker_output(docker, "ps", "-aq", "--filter", f"label=com.docker.compose.project={project}")
+    networks = docker_output(docker, "network", "ls", "-q", "--filter", f"label=com.docker.compose.project={project}")
+    volumes = volume_names(docker) & {f"{project}_{name}" for name in VOLUMES}
+    with socket.socket() as sock:
+        try:
+            sock.bind(("127.0.0.1", port))
+            busy = False
+        except OSError:
+            busy = True
+    print(f"127.0.0.1:{port} " + ("已占用" if busy else "可用"))
+    if existing:
+        if busy and not docker_output(docker, "ps", "-q", "--filter",
+                f"label=com.docker.compose.project={project}", "--filter", "label=com.docker.compose.service=api"):
+            raise ValueError("端口被其他服务占用。")
+        print("检测到现有部署，将保留账户和卷。")
+    elif owned or networks or volumes or busy:
+        raise ValueError("资源冲突，请指定新的 --instance 和 --port。")
+    else:
+        print("计划创建四个服务及独立随机凭据。只开放环回端口。")
+        if free < 3 * 2**30:
+            raise ValueError("可用空间不足 3 GiB。")
+
+
+def proxy_setting(docker, project, state, compose, enable):
+    """Opt in to the single host gateway seen by the API."""
+    if not (state / "installed").is_file() or (state / "restore-images.json").exists():
+        raise ValueError("仅允许在完成安装的主实例启用代理。")
+    image = inspect_containers(compose, docker)["api"][0]
+    if docker_output(docker, "image", "inspect", f"{project}-api", "--format", "{{.Id}}") != image:
+        raise ValueError("当前 API 镜像与原安装不匹配，已取消操作。")
+    gateway = ""
+    if enable:
+        address = docker_output(docker, "network", "inspect", f"{project}_ingress",
+                                "--format", "{{(index .IPAM.Config 0).Gateway}}")
+        if not IPv4Address(address).is_private:
+            raise ValueError("仅支持私有桥接网关。")
+        gateway = address
+    print("重建 API 并设置信任来源", gateway or "仅容器环回")
+    if input("仅限受信的单用户专用主机，确认操作？[y/N] ").lower() != "y":
+        return
+    compose("up", "-d", "--wait", "--no-deps", "--no-build", "--pull", "never", "api",
+            extra_env={"QA_TRUST_PROXY": gateway})
+
+
+def main():
+    import fcntl
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["plan", "install", "start", "stop", "status", "proxy-on", "proxy-off", "code", "backup", "restore"])
+    parser.add_argument("--instance", default="local")
+    parser.add_argument("--port", type=int)
+    parser.add_argument("--subnets", nargs=2, metavar=("BACKEND_CIDR", "INGRESS_CIDR"))
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--yes", action="store_true")
+    args = parser.parse_args()
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,20}", args.instance):
+        parser.error("实例名请用小写字母开头，最多 21 位字母、数字或短横线。")
+    if sys.version_info < (3, 11) or platform.machine() != "x86_64":
+        parser.error("请使用 Linux x86_64 和 Python 3.11 或更高版本。")
+    if args.action in {"backup", "restore"} and not args.archive:
+        parser.error("请指定 --archive 备份目录。")
+    project = "frayo-v5-" + args.instance
+    state = STATE / args.instance
+    # Serialize runs without creating a file before confirmation.
+    lock = os.open(Path.home(), os.O_RDONLY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("此账户正在安装或维护，请等待当前任务结束后再试。")
+    existing = state.exists()
+    marker = state / "installed"
+    fingerprint = check_package()
+    if existing:
+        if args.action == "restore" or (state / "restore-in-progress").exists():
+            raise ValueError("恢复必须使用新实例，未完成的恢复请保留排查。")
+        data = values(state)
+        if (state / "package").read_text().strip() != fingerprint:
+            raise ValueError("安装包版本已变化。请用原包冷备并新建实例验证升级。")
+        if args.port is not None and args.port != int(data["QA_PORT"]):
+            raise ValueError("指定端口与实例记录不同。")
+        port = int(data["QA_PORT"])
+    else:
+        if args.action not in {"plan", "install", "restore"}:
+            raise ValueError("此实例尚未安装。")
+        port = 19082 if args.port is None else args.port
+    if args.action in {"install", "restore"} and not (DEPLOY / "selfhost_probe.py").stat().st_mode & 0o004:
+        raise ValueError("请允许容器读取无凭据的探针脚本 chmod 644 deploy/selfhost_probe.py")
+    if not 1024 <= port <= 65535:
+        parser.error("请使用 1024 到 65535 的非特权端口。")
+    docker = local_docker()
+    networks = None
+    if args.subnets:
+        if args.action not in {"plan", "install", "restore"}:
+            parser.error("--subnets 只用于安装预检、安装或恢复。")
+        if existing:
+            overlay = state / "networks.json"
+            if not overlay.is_file() or overlay.read_text() != network_override(args.subnets, []):
+                raise ValueError("禁止修改已有实例的子网。")
+        else:
+            ids = docker_output(docker, "network", "ls", "-q").split()
+            configs = json.loads(docker_output(docker, "network", "inspect", *ids)) if ids else []
+            occupied = [entry.get("Subnet") for net in configs for entry in net["IPAM"].get("Config") or []]
+            if shutil.which("ip"):
+                routes = json.loads(subprocess.check_output(["ip", "-j", "-4", "route"], text=True))
+                occupied.extend(r["dst"] for r in routes if r.get("dst") not in (None, "default", "0.0.0.0/0"))
+            networks = network_override(args.subnets, occupied)
+        print("指定私网", *args.subnets)
+    compose = compose_runner(state, project, docker)
+    if args.action in {"install", "restore", "plan"}:
+        preflight(docker, project, state, port, existing)
+        if args.action == "plan":
+            return
+    if args.action in {"install", "restore", "backup", "stop"} and not args.yes:
+        if input("冷备和停止会停服。确认执行 " + args.action + "？[y/N] ").lower() != "y":
+            return
+    newly_installed = False
+    if args.action == "restore":
+        restore(docker, state, project, args.archive.resolve(), str(port), networks)
+        write_private(state / "package", fingerprint)
+        write_private(marker, "restored")
+    elif args.action == "install" and not marker.exists():
+        if not existing:
+            prepare(state, port)
+            if networks:
+                write_private(state / "networks.json", networks)
+                compose = compose_runner(state, project, docker)
+            write_private(state / "package", fingerprint)
+        print("正在构建并启动应用。下载中断后请在原目录以相同参数重试，不要删除数据卷。", flush=True)
+        provision(compose, values(state))
+        newly_installed = True
+        write_private(marker, "installed")
+    elif args.action in {"install", "start", "backup"}:
+        if not marker.is_file() or not all(f"{project}_{name}" in volume_names(docker) for name in VOLUMES):
+            raise ValueError("部署未完成或缺少数据卷，禁止重新创建。")
+        inspect_containers(compose, docker)
+        if args.action == "backup":
+            commit = (DEPLOY.parent / "SOURCE").read_text().strip()
+            backup(docker, state, project, args.archive.resolve(), commit)
+            print("冷备完成，原实例已停止。请用 start 恢复服务。")
+            return
+        start_existing(compose)
+    elif args.action == "stop":
+        compose("stop", "--timeout", "60")
+        return
+    elif args.action in {"proxy-on", "proxy-off"}:
+        proxy_setting(docker, project, state, compose, args.action == "proxy-on")
+        return
+    elif args.action == "code":
+        if not sys.stdout.isatty():
+            raise ValueError("仅允许在本机交互终端查看初始化码。")
+        print(data["QA_SETUP_CODE"])
+        return
+    compose_runner(state, project, docker)("ps")
+    base = f"http://127.0.0.1:{port}"
+    print(f"管理地址 {base}/admin/ ，Desktop 本机地址 {base}。远程请使用安全隧道或已配置的 HTTPS 地址。")
+    if newly_installed:
+        print(f"首次初始化请在私密终端执行 ./frayo code --instance {args.instance}，在管理页设置账户和密码。")
+    elif args.action == "restore":
+        print("已恢复。请使用备份中已有的管理员账号登录，核对版本和访客权限。")
+    else:
+        print("已保留原配置。如未完成首次初始化，请参阅中文快速入门。")
+
+
+if __name__ == "__main__":
+    if sys.platform != "linux":
+        raise SystemExit("请在 Linux 上运行此工具。")
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(f"外部命令失败（退出码 {error.returncode}）。请查看上方网络、构建或服务提示。"
+                         "若为安装中断，请修复后在原目录重试；恢复失败须保留现场并使用全新实例。")
+    except (OSError, ValueError, KeyError, EOFError) as error:
+        raise SystemExit(str(error) if isinstance(error, ValueError) else
+                         f"操作中止 ({type(error).__name__})。请检查 Docker、安装包和实例状态，保留原有目录。")
