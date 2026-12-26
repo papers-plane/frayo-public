@@ -1,3 +1,4 @@
+import {Creative} from "../creative/Creative";
 import { invoke } from "@tauri-apps/api/core";
 import { Access } from "../Access.tsx";
 import { useState, useEffect, useRef } from "react";
@@ -10,6 +11,7 @@ import { AboutSettings } from './AboutSettings';
 import { PreviewCacheSettings } from "./PreviewCacheSettings";
 import { Connection, draftTarget, serverKey } from "../Connection.tsx";
 import { AiSetupSettings } from "./AiSetupSettings";
+import { useAiSetup } from "./useAiSetup";
 import { App } from "../App.tsx";
 import "./studio.css";
 
@@ -41,6 +43,7 @@ export function Icon({ name }: { name: keyof typeof icons }) {
   );
 }
 export function Studio() {
+  const [jump,setJump] = useState<{album:string;item:import("./classification").SmartAlbum}>();
   const [access, setAccess] = useState(false);
   const [, setConnectionRevision] = useState(0);
   const serverOrigin = localStorage.getItem(serverKey) || "";
@@ -53,6 +56,8 @@ export function Studio() {
   const [page, setPage] = useState(""),
     [libraryForSettings, setLibraryForSettings] = useState(""),
     [fold, setFold] = useState(false);
+  const ai = useAiSetup(page === "设置");
+  const [initialPanel, setInitialPanel] = useState<"来源" | "AI">();
   const [name, setName] = useState(""),
     [description, setDescription] = useState(""),
     [sourceId, selectSource] = useState(""),
@@ -68,6 +73,8 @@ export function Studio() {
     ?? sourceAlbums[0];
   function go(id: string) {
     if (id === "新建影集") selectSource(defaultSource?.id ?? "");
+    setJump(undefined);
+    setInitialPanel(undefined);
     setPage(id);
     setFailure("");
   }
@@ -87,6 +94,7 @@ export function Studio() {
   useEffect(() => {
     if (removing) removalDialog.current?.showModal();
   }, [removing]);
+  if (page === "创作工作室") return <Creative albums={db.list} dark={theme==="深色"} exit={()=>go("最近项目")} />;
   if (access) return <Access dark={theme === "深色"} done={() => setAccess(false)} />;
   if (page === "旧图库")
     return (
@@ -124,6 +132,7 @@ export function Studio() {
             <span>{s}</span>
           </button>
         ))}
+        <button title="创作工作室" onClick={()=>go("创作工作室")}><Icon name="layers"/><span>创作工作室</span></button>
         <div className="railtitle">影集</div>
         {page !== "新建影集" && db.list.length > 0 && (
           <button className="new" title="新建影集" onClick={() => go("新建影集")}>
@@ -137,6 +146,14 @@ export function Studio() {
               <span>{b.title}</span>
             </button>
           ))}
+          {db.list.some(b=>b.smartAlbums?.length) && <div className="railtitle">智能影集</div>}
+          {db.list.flatMap(b=>(b.smartAlbums??[]).filter(item=>item.version===1 && item.library===catalogId(b))
+            .map(item=>({b,item}))).sort((x,y)=>Number(!!y.item.pinned)-Number(!!x.item.pinned)).map(({b,item})=>
+            <button key={b.id+"."+item.name} title={b.title+" · "+item.name}
+              aria-label={b.title+" · "+item.name}
+              onClick={()=>{go(b.id);setJump({album:b.id,item});}}>
+              <Icon name="layers"/><span>{item.pinned?"★ ":""}{item.name}</span>
+            </button>)}
         </div>
         <button
           title="切换外观"
@@ -160,7 +177,7 @@ export function Studio() {
           </div>
         )}
         {a ? (
-          <Workspace key={a.id} a={a} save={db.save} saving={db.saving} failed={!!db.error} go={go}
+          <Workspace jump={jump} albums={db.list} initialPanel={initialPanel} key={a.id} a={a} save={db.save} saving={db.saving} failed={!!db.error} go={go}
             deleteDraft={a.libraryId && !draftTarget(a.id) ? () => {
               setFailure("");
               setRemoving(true);
@@ -230,6 +247,7 @@ export function Studio() {
                         <button className="primary" disabled={!name.trim() || busy || (!!sourceId && (db.saving || !!db.error))}>
                           创建并开始选片 →
                         </button>
+                        {!db.list.length && <button type="button" disabled={busy} onClick={() => go("设置")}>设置本地 AI</button>}
                         {db.list.length > 0 && (
                           <button type="button" disabled={busy} onClick={() => go("最近项目")}>取消</button>
                         )}
@@ -237,6 +255,14 @@ export function Studio() {
                     </form>
                   ) : page === "设置" ? (
                     <>
+                      <section className="sheet local-ai-settings">
+                        <h2>本地 AI</h2>
+                        <AiSetupSettings manager={ai} library={activeAlbum ? catalogId(activeAlbum) : undefined}
+                          open={target => {
+                            go(activeAlbum?.id ?? "新建影集");
+                            setInitialPanel(target);
+                          }} />
+                      </section>
                       <section className="sheet">
                         <h2>外观</h2>
                         <label>
@@ -265,10 +291,6 @@ export function Studio() {
                         <h2>数据与缓存</h2>
                         <PreviewCacheSettings />
                         <button onClick={() => go("旧图库")}>高级 · 历史图库工具</button>
-                      </section>
-                      <section className="sheet">
-                        <h2>AI 功能</h2>
-                        <AiSetupSettings library={activeAlbum ? catalogId(activeAlbum) : undefined} />
                       </section>
                       <section className="sheet">
                         <h2>服务器连接</h2>

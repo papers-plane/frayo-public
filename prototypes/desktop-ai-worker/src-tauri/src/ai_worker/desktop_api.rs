@@ -12,6 +12,10 @@ use tauri_plugin_dialog::DialogExt;
 const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 
 fn ai_data_directory() -> Option<PathBuf> {
+    #[cfg(all(windows,not(test)))]
+    if std::env::var_os("FRAYO_WORKER_PYTHON").is_none() {
+        return crate::ai_setup::active_dir();
+    }
     std::env::var_os("LOCALAPPDATA").map(PathBuf::from).map(|path| path.join("FRAYO/AI"))
 }
 
@@ -39,7 +43,7 @@ pub(super) fn runtime_paths() -> (PathBuf, PathBuf) {
     let python = std::env::var_os("FRAYO_WORKER_PYTHON")
         .map(PathBuf::from)
         .or_else(|| ai_data_directory()
-            .map(|p| p.join("runtime/Scripts/python.exe")).filter(|p| p.is_file()))
+            .map(|p| if p.join("runtime/python.exe").is_file() {p.join("runtime/python.exe")} else {p.join("runtime/Scripts/python.exe")}).filter(|p| p.is_file()))
         .or_else(|| {
             let repository = root.as_deref()?.parent()?.parent()?;
             Some(repository.join(".venv").join(if cfg!(windows) {
@@ -57,21 +61,24 @@ pub fn ai_worker_start(
     app: AppHandle,
     state: State<'_, Arc<Supervisor>>,
     backend: Backend,
+    automatic:Option<bool>,
 ) -> Result<(), &'static str> {
-    start_worker(&app, &state, backend)
+    start_worker(&app, &state, backend,automatic.unwrap_or(false))
 }
 
 pub fn restore(app: &AppHandle, worker: &Supervisor) {
     let preference = worker.state.lock().unwrap().preferred_backend();
     if let Some(backend) = preference {
-        let _ = start_worker(app, worker, backend);
+        let automatic=worker.state.lock().unwrap().resume_file.as_ref()
+            .and_then(|f|std::fs::read_to_string(f).ok()).is_some_and(|s|s.trim()=="auto");
+        let _ = start_worker(app, worker, backend,automatic);
     }
 }
 
-fn start_worker(app: &AppHandle, state: &Supervisor, backend: Backend) -> Result<(), &'static str> {
+fn start_worker(app: &AppHandle, state: &Supervisor, backend: Backend,automatic:bool) -> Result<(), &'static str> {
     let (python, script) = worker_paths(app);
     let started=std::time::Instant::now();
-    let result=state.start(python, script, backend);
+    let result=state.start_selected(python,script,backend,automatic);
     if result.is_ok(){crate::telemetry::event("AI Worker","start","ok",None,None,started.elapsed().as_millis() as u64);}
     result
 }
@@ -141,9 +148,18 @@ pub async fn ai_worker_verify(state: State<'_, Arc<Supervisor>>) -> Result<Strin
         .await.map_err(|_| "worker_verification_failed")?
 }
 
-pub(super) fn verify_worker(worker: &Supervisor) -> Result<String, &'static str> {
+pub(crate) fn verify_worker(worker: &Supervisor) -> Result<String, &'static str> {
+    use base64::Engine;
+    let rgb = base64::engine::general_purpose::STANDARD.encode(vec![128u8;224*224*3]);
+    let image = worker.semantic(serde_json::json!({"action":"images","images":[rgb]}))?;
+    crate::semantic::vectors(&image, 1).map_err(|_| "invalid_embedding")?;
     let response = worker.semantic(serde_json::json!({"action":"text", "text":"a photograph"}))?;
-    if response["loaded"] != true {
+    if image["device"]!=response["device"] && response["device"]=="cpu" && worker.health().fallback_reason.is_some(){
+        // The text probe was retried on CPU. Check the image probe on CPU too.
+        let cpu_image=worker.semantic(serde_json::json!({"action":"images","images":[rgb]}))?;
+        crate::semantic::vectors(&cpu_image,1).map_err(|_|"invalid_embedding")?;
+        if cpu_image["device"]!="cpu"{return Err("invalid_embedding");}
+    }else if image["device"] != response["device"] || response["loaded"] != true {
         return Err("invalid_embedding");
     }
     crate::semantic::vectors(&response, 1).map_err(|_| "invalid_embedding")?;

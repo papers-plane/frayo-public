@@ -1,0 +1,47 @@
+.cs-manager,.cs-manager nav,.cs-manager details[open] { display:grid; gap:8px; min-width:0; grid-template-columns:minmax(0,1fr) }
+.cs-manager nav { max-height:210px;overflow:auto;gap:3px }
+.cs-manager nav button { white-space:normal;overflow-wrap:anywhere;justify-content:space-between;text-align:left }
+.cs-manager :is(input:not([type=checkbox]),textarea,select),.cs-prose textarea,.cs-posts textarea { width:100%;min-width:0;box-sizing:border-box }
+.cs-prose { overflow-wrap:anywhere;line-height:1.85;min-width:0;overflow-x:auto;white-space:normal }
+.cs-prose p { white-space:pre-wrap;min-height:1em;margin:.5em 0 }
+.cs-prose a { color:inherit;text-decoration:underline }
+.cs-prose mark { background:#ffe79e;color:#322d20 }
+.cs-prose blockquote { margin-inline:0;border-inline-start:3px solid;padding-inline-start:1.2em }
+.cs-prose pre { white-space:pre-wrap;background:#7772;padding:1em;border-radius:6px }
+.cs-prose table { width:100%;border-collapse:collapse;table-layout:fixed }
+.cs-prose :is(td,th) { border:1px solid currentColor;padding:.3em .6em }
+.cs-prose :is(ul,ol) { padding-inline-start:1.6em }
+.cs-writing { padding:8px;border:1px solid var(--line);border-radius:8px }
+.cs-writing .tiptap { min-height:88px;outline-offset:-2px;white-space:pre-wrap }
+.cs-tools { display:flex;flex-wrap:wrap;align-items:center;gap:4px }
+.cs-writing .cs-tools,.cs-writing details { font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;padding:6px;color:var(--ink);background:var(--paper);border-radius:6px }
+.cs-writing button,.cs-manager .cs-tools button { padding:4px 6px;font-size:12px }
+.cs-writing input[type=color] { width:32px;padding:0 }
+.cs-posts { border-top:1px solid currentColor;padding:24px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;container-type:inline-size }
+.cs-posts .cs-post { display:flex;align-items:center;gap:18px;color:inherit;background:none;font:inherit;text-align:left;padding:14px 0;border:0;border-bottom:1px solid #8885;white-space:normal;cursor:pointer }
+.cs-post img { object-fit:cover;width:24%;aspect-ratio:4/3 }
+.cs-post span { display:grid;gap:6px;overflow-wrap:anywhere }
+.cs-post strong { font-size:1.25em }
+.cs-post small { opacity:.8;color:inherit }
+.cs-posts .cs-post[data-design="Editorial Blog"] { font:1.12em/1.5 Georgia,SimSun,serif;flex-direction:row-reverse;justify-content:space-between }
+.cs-post[data-design="Editorial Blog"] img { width:42% }
+.cs-posts .cs-post:is([data-design="Photo Journal Blog"],[data-design="Photo Journal"]) { flex-direction:column;align-items:stretch }
+.cs-post:is([data-design="Photo Journal Blog"],[data-design="Photo Journal"]) img { width:100%;aspect-ratio:2/1 }
+.cs-posts .cs-post[data-design="Technical Tutorial"] { padding:14px;border:1px solid #8886;border-radius:6px }
+[data-blog="Minimal Blog"] .cs-prose { max-width:66ch;margin-inline:auto }
+[data-blog="Editorial Blog"] .cs-prose:not(.cs-writing) p:first-child::first-letter { font-size:2em;line-height:1 }
+[data-blog^="Photo Journal"] .cs-prose { max-width:58ch;margin-inline:auto;line-height:2 }
+[data-blog="Technical Tutorial"] .cs-prose :is(h2,h3) { border-bottom:1px solid #8886;padding-bottom:.45em }
+@container (max-width:460px) {
+  .cs-posts button.cs-post[data-design] { flex-direction:column;align-items:stretch }
+  .cs-posts .cs-post img { width:100%;aspect-ratio:2/1 }
+}
+.cs-manager summary{cursor:pointer;padding-block:6px;font-weight:600}
+.cs-manager .cs-create,.cs-manager .cs-settings[open]{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.cs-manager .check{display:flex;align-items:center;gap:6px}
+.cs-manager nav button span{min-width:0}
+.cs-manager nav button[aria-pressed=true] small{color:inherit}
+.cs-manager .ce-row button{flex:1 0 auto}
+.cs-manager .ce-row{gap:2px}
+.cs-manager nav button{min-height:46px}
+.cs-writing .tiptap p:only-child:empty:before{content:"开始输入正文…";opacity:.55;pointer-events:none}

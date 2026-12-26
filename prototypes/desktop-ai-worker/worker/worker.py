@@ -23,6 +23,21 @@ MODEL = "random-cnn-v1"
 SEMANTIC = runpy.run_path(str(Path(__file__).with_name("semantic.py")))
 
 
+def cuda_failure(exc):
+    # Narrow CUDA device failures only. Never retry generic execution, input,
+    # dependency, permission, or model integrity failures on a different device.
+    if not isinstance(exc, RuntimeError):
+        return False
+    return str(exc).lower().startswith((
+        "cuda error: no kernel image is available",
+        "cuda error: invalid device ordinal",
+        "cuda error: initialization error",
+        "cuda error: cuda-capable device(s) is/are busy or unavailable",
+        "cuda driver version is insufficient",
+        "found no nvidia driver",
+    ))
+
+
 class Backend:
     def __init__(self, name):
         self.name = name
@@ -149,7 +164,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--backend", required=True, choices=("mock", "cpu", "cuda"))
     args = parser.parse_args()
-    if sys.prefix == sys.base_prefix:
+    runtime = Path(sys.executable).parent
+    isolated = (sys.flags.isolated and runtime.name == "runtime"
+                and (runtime / "python312._pth").is_file()
+                and (runtime.parent / ".frayo-managed").is_file())
+    if sys.prefix == sys.base_prefix and not isolated:
         emit(0, error="runtime_missing")
         return 1
     try:
@@ -160,6 +179,8 @@ def main():
         return 1
     except Exception as exc:
         code = "cuda_unavailable" if str(exc) == "cuda_unavailable" else "backend_init_failed"
+        if args.backend == "cuda" and cuda_failure(exc):
+            code = "cuda_device_failed"
         emit(0, error=code)
         return 1
 
@@ -203,6 +224,8 @@ def main():
                         code = "semantic_dependencies_missing"
                     elif backend.torch and isinstance(exc, backend.torch.OutOfMemoryError):
                         code = "out_of_memory"
+                    elif backend.name == "cuda" and cuda_failure(exc):
+                        code = "cuda_device_failed"
                     elif code not in ("model_missing","model_hash_mismatch","model_revision_mismatch","semantic_requires_real_device","invalid_embedding"):
                         code = "semantic_inference_failed"
                     complete(request_id, error=code)

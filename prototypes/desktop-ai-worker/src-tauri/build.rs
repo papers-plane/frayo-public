@@ -1,7 +1,8 @@
 fn main() {
+    println!("cargo:rerun-if-changed=../preview-dist/index.html");
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
-            "ai_worker_start",
+            "preview_manage","ai_setup_status","ai_setup_action","ai_worker_start",
             "ai_worker_stop",
             "ai_worker_health",
             "ai_worker_configuration",

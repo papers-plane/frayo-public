@@ -4,7 +4,7 @@
   "description": "The main window manages local catalogues through the Rust host.",
   "windows": ["main"],
   "permissions": [
-    "allow-ai-worker-start", "allow-ai-worker-stop", "allow-ai-worker-health",
+    "allow-preview-manage", "allow-ai-setup-status", "allow-ai-setup-action", "allow-ai-worker-start", "allow-ai-worker-stop", "allow-ai-worker-health",
     "allow-ai-worker-configuration", "allow-ai-worker-verify",
     "allow-ai-worker-task", "allow-ai-worker-cancel", "allow-ai-worker-pick-image",
     "allow-diagnostic-session", "allow-generate-diagnostic", "allow-open-diagnostics", "allow-upload-diagnostic",

@@ -420,6 +420,8 @@ function GalleryPage({ site, gallery, photo, fallbackLayout }: { site: string; g
   </>;
   return <>
     <div className={page && cover ? "collection-lead" : undefined}>
+      {current.value.creativeVersion===1 && <a className="text-link"
+        href={`/api/v1/visitor/sites/${site}/galleries/${gallery}/creative/${current.value.revision}/index.html`}>浏览完整网站 →</a>}
     <section className="intro gallery-intro">
       <a className="text-link" href={siteUrl(site)}>← 专题</a>
       <h1>{label}</h1>

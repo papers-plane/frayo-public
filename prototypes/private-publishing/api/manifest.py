@@ -1,3 +1,4 @@
+from api.creative import Creative
 from datetime import date
 import json
 from hashlib import sha256
@@ -71,7 +72,8 @@ class PublicationPage(ManifestModel):
 
 class Manifest(ManifestModel):
     page: PublicationPage | None = None
-    schemaVersion: Literal[1, 2, 3, 4]
+    creative: Creative | None = None
+    schemaVersion: Literal[1, 2, 3, 4, 5]
     audience: Literal["public", "friends"] | None = None
     clientReleaseId: UUID
     siteId: UUID
@@ -86,6 +88,10 @@ class Manifest(ManifestModel):
             raise ValueError("Duplicate item IDs")
         if (self.schemaVersion == 4) != (self.page is not None):
             raise ValueError("Only v4 requires a publication page")
+        if (self.schemaVersion == 5) != (self.creative is not None):
+            raise ValueError("Only v5 accepts a creative site")
+        if self.creative and {m.id for m in self.creative.media} != {i.id for i in self.items}:
+            raise ValueError("Creative images must belong to this release")
         if self.page:
             if self.page.coverPhotoId not in {i.id for i in self.items}:
                 raise ValueError("Cover must belong to this version")

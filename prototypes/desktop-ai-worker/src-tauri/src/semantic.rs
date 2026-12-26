@@ -1,3 +1,5 @@
+#[path = "classification.rs"]
+pub mod classification;
 use crate::{
     ai_worker::Supervisor,
     catalog::{Catalogs, Result},
@@ -174,6 +176,7 @@ const CHECKPOINT_AGE: Duration = Duration::from_secs(8);
 
 #[derive(Default)]
 struct IndexCheckpoint {
+    tones: Vec<(Vec<u8>, String)>,
     vectors: Vec<(Vec<u8>, Vec<u8>)>,
     failures: Vec<Vec<u8>>,
     batches: usize,
@@ -210,6 +213,13 @@ impl IndexCheckpoint {
                 inserted += insert.execute(params![SPACE, sha, DIM as i64, bytes])?;
             }
         }
+        if !self.tones.is_empty() {
+            tx.execute_batch(classification::SCHEMA)?;
+            let mut save = tx.prepare("INSERT OR REPLACE INTO ai_tone_v1 SELECT ?1,?2 WHERE EXISTS(SELECT 1 FROM semantic_vectors WHERE sha=?1 AND space=?3)")?;
+            for (sha, tone) in &self.tones {
+                save.execute(params![sha, tone, SPACE])?;
+            }
+        }
         metrics.vector_write_us += microseconds(vector_write);
         {
             let mut insert = tx.prepare(
@@ -225,6 +235,7 @@ impl IndexCheckpoint {
         metrics.sqlite_write_ms += milliseconds(phase);
         metrics.sqlite_checkpoints += 1;
         metrics.committed_images += inserted;
+        self.tones.clear();
         self.vectors.clear();
         self.failures.clear();
         self.batches = 0;
@@ -504,6 +515,7 @@ impl Jobs {
                     }
                 }
                 if let Some(rgb) = found {
+                    checkpoint.tones.push((key.clone(), classification::tones(&B64.decode(&rgb)?).join(",")));
                     inputs.push(rgb);
                     hashes.push(key);
                 } else {
@@ -535,6 +547,13 @@ impl Jobs {
             checkpoint.stage(hashes, encoded, failed);
         }
         checkpoint.commit(&mut db, metrics)?;
+        // Persist the suggestions before announcing completion even when Studio
+        // has switched albums. A failed refresh leaves committed vectors intact.
+        if self.running(id) {
+            db.execute_batch(classification::SCHEMA)?;
+            db.execute_batch("CREATE INDEX IF NOT EXISTS temp.requested_sha ON requested(sha)")?;
+            classification::refresh_scores(&mut db, worker, true, || self.running(id))?;
+        }
         let (total, ready, failed) = counts(&db)?;
         Ok(if failed > 0 {
             "partial"

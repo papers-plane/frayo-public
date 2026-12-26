@@ -13,6 +13,7 @@ export type Photo = {
 };
 type Cover = { src: Rendition; thumbnail?: Rendition; alt: string; thumbHash?: string };
 export type Gallery = {
+    creativeVersion?: number;
   versionId?: string;
   publicationTheme?: PublicationTheme;
   cover?: Cover | null;

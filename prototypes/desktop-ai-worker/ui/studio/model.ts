@@ -27,6 +27,8 @@ export type ConfirmedMetadata = {
   model?: string;
 };
 export type Album = {
+  classificationReview?: import("./classification.ts").Decisions;
+  smartAlbums?: import("./classification.ts").SmartAlbum[];
   id: string;
   libraryId?: string;
   revision: number;
@@ -185,7 +187,7 @@ export function releaseLabel(state: string, current = false) {
         uploading: "上传及校验中",
         failed: "上传失败",
         paused: "已暂停", cancelled: "已取消",
-        rejected: "审核未通过",
+        rejected: "审核未通过", superseded: "已由其他版本替换",
       } as Record<string, string>
     )[state] ?? "无法确认发布状态"
   );

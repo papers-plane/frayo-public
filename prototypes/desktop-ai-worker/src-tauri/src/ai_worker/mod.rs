@@ -84,7 +84,8 @@ impl Task {
 
 #[derive(Clone, Default, Serialize)]
 pub struct Health {
-    status: &'static str,
+    pub(crate) fallback_reason:Option<&'static str>,
+    pub(crate) status: &'static str,
     backend: Option<Backend>,
     pid: Option<u32>,
     restarts: u8,
@@ -99,6 +100,7 @@ struct State {
     queue: VecDeque<(String, Vec<u8>)>,
     semantic: Option<(Value,std::sync::mpsc::Sender<Result<Value,&'static str>>)>,
     stopping: bool,
+    automatic:bool,
     resume_file: Option<PathBuf>,
 }
 
@@ -112,7 +114,7 @@ impl State {
     fn preferred_backend(&self) -> Option<Backend> {
         let file = self.resume_file.as_ref()?;
         match std::fs::read_to_string(file).ok()?.trim() {
-            "cuda" => Some(Backend::Cuda),
+            "auto" | "cuda" => Some(Backend::Cuda),
             "cpu" => Some(Backend::Cpu),
             _ => None,
         }
@@ -134,7 +136,7 @@ impl State {
 
     fn remember(&mut self, loaded: bool, backend: Backend) {
         let Some(file) = &self.resume_file else { return };
-        let preference = if loaded { backend.name() } else { "off" };
+        let preference = if loaded && self.automatic { "auto" } else if loaded { backend.name() } else { "off" };
         if std::fs::write(file, preference).is_err() {
             self.health.error = Some("resume_write_failed");
         }
@@ -149,6 +151,10 @@ impl Supervisor {
     }
 
     pub fn start(&self, python: PathBuf, script: PathBuf, backend: Backend) -> Result<(), &'static str> {
+        self.start_selected(python,script,backend,false)
+    }
+
+    pub(crate) fn start_selected(&self,python:PathBuf,script:PathBuf,backend:Backend,automatic:bool)->Result<(),&'static str>{
         let mut handle = self.thread.lock().unwrap();
         if handle.as_ref().is_some_and(|thread| !thread.is_finished()) {
             return Err("worker_already_started");
@@ -168,10 +174,11 @@ impl Supervisor {
         {
             let mut state = self.state.lock().unwrap();
             state.stopping = false;
+            state.automatic=automatic && backend==Backend::Cuda;
             state.health = Health { status: "starting", backend: Some(backend), ..Health::default() };
         }
         let state = self.state.clone();
-        *handle = Some(thread::spawn(move || supervise(&state, &python, &script, backend)));
+        *handle = Some(thread::spawn(move || supervise(&state, &python, &script, backend, automatic)));
         Ok(())
     }
 
@@ -315,7 +322,12 @@ fn prepare_restart(state: &Mutex<State>, restarts: u8, error: &'static str) -> b
     true
 }
 
-fn supervise(state: &Mutex<State>, python: &Path, script: &Path, backend: Backend) {
+fn may_fallback(backend:Backend, automatic:bool, reason:&str)->bool{
+    automatic && backend==Backend::Cuda && matches!(reason,"cuda_unavailable"|"cuda_device_failed"|"out_of_memory")
+}
+
+fn supervise(state: &Mutex<State>, python: &Path, script: &Path, mut backend: Backend, automatic:bool) {
+    let mut fallback_reason=None;
     let mut restarts = 0;
     loop {
         if state.lock().unwrap().stopping {
@@ -328,19 +340,30 @@ fn supervise(state: &Mutex<State>, python: &Path, script: &Path, backend: Backen
                 } else {
                     state.lock().unwrap().health = Health {
                         status: "ready",
+                        fallback_reason,
                         backend: Some(backend),
                         pid: Some(process.pid()),
                         restarts,
                         info: Some(info),
                         error: None,
                     };
-                    let resume = state.lock().unwrap().preferred_backend() == Some(backend);
+                    let resume = {
+                        let s=state.lock().unwrap();
+                        s.semantic.is_none() && (s.preferred_backend()==Some(backend)||fallback_reason.is_some())
+                    };
                     serve(state, &mut process, backend, resume)
                 }
             }
             Err(error) => Err(error),
         };
         let Err(error) = outcome else { return };
+        if may_fallback(backend,automatic,error){
+            backend=Backend::Cpu;
+            fallback_reason=Some(error);
+            let mut s=state.lock().unwrap();
+            s.health=Health{status:"restarting",backend:Some(backend),fallback_reason,..Health::default()};
+            continue;
+        }
         if !prepare_restart(state, restarts, error) {
             return;
         }
@@ -368,7 +391,7 @@ fn serve(state: &Mutex<State>, process: &mut Process, backend: Backend, mut resu
             let action = request["action"].as_str().unwrap_or("semantic").to_owned();
             state.lock().unwrap().running(&action);
             request["method"] = "semantic".into();
-            let result = process.call(request, Duration::from_secs(180)).and_then(|value| {
+            let result = process.call(request.clone(), Duration::from_secs(180)).and_then(|value| {
                 let device = if backend == Backend::Cuda { "cuda:0" } else { "cpu" };
                 let snapshot = process.snapshot.as_ref().ok_or("protocol_error")?;
                 if value["backend"] != backend.name() || value["device"] != device
@@ -386,6 +409,15 @@ fn serve(state: &Mutex<State>, process: &mut Process, backend: Backend, mut resu
             let error = result.as_ref().err().copied();
             {
                 let mut state = state.lock().unwrap();
+                // Retry the exact uncommitted RPC once in a fresh CPU process.
+                // The index writer sees only one response, so checkpoints stay intact.
+                if let Some(reason)=error.filter(|e|may_fallback(backend,state.automatic,e)){
+                    if !state.stopping && state.semantic.is_none(){
+                        state.health.status="restarting";
+                        if let Some(tx)=reply{state.semantic=Some((request,tx));}
+                        return Err(reason);
+                    }
+                }
                 let was_loaded = state.health.info.as_ref().is_some_and(|i| i["semantic_loaded"] == true);
                 state.complete(process, error);
                 if let Ok(value) = &result {
@@ -463,7 +495,8 @@ pub use desktop_api::*;
 
 fn is_virtual_environment(python: &Path) -> bool {
     python.is_absolute() && python.is_file() && python.parent().and_then(Path::parent)
-        .is_some_and(|root| root.join("pyvenv.cfg").is_file())
+        .is_some_and(|root| root.join("pyvenv.cfg").is_file() ||
+            (python.ends_with("runtime/python.exe") && root.join("runtime/python312._pth").is_file()))
 }
 
 #[cfg(test)]

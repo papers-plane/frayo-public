@@ -1,4 +1,7 @@
 """Read-only visitor projections over immutable published Gallery snapshots."""
+from api.creative import reader_dir
+from fastapi.responses import FileResponse
+import re
 from typing import Literal
 from uuid import UUID
 
@@ -199,6 +202,8 @@ def list_galleries(request: Request, site_id: UUID, limit: int = Query(12,ge=1,l
 def summary(row, release):
     result = {field:row[field] for field in ("id","name","slug","description","audience","revision")}
     manifest = frozen_manifest(release)
+    if manifest.creative and reader_dir() and manifest.audience == row["audience"]:
+        result["creativeVersion"] = 1
     if manifest.page:
         if manifest.audience != row["audience"]:
             raise HTTPException(404, "Gallery unavailable")
@@ -324,3 +329,53 @@ def media(request: Request, site_id: UUID, gallery_id: UUID, revision: int, item
     response = stream_file(blob, request.method, open_storage=visitor_storage_client)
     response.headers.update(headers)
     return response
+
+CREATIVE = GALLERY + "/creative/{revision}"
+
+
+def creative_snapshot(db, request, site_id, gallery_id, revision):
+    lock_policy(db)
+    gallery = authorized(db, site_id, gallery_id, request, revision, media=True)
+    release = get_release(db, site_id, gallery_id, gallery["current_release_id"])
+    manifest = frozen_manifest(release)
+    if not manifest.creative or manifest.audience != gallery["audience"] or denied_digests(db, release):
+        raise HTTPException(404, "Website unavailable")
+    return manifest
+
+
+@router.get(CREATIVE + "/site.json")
+def creative_site(request: Request, site_id: UUID, gallery_id: UUID, revision: int):
+    if not reader_dir():
+        raise HTTPException(404, "Website unavailable")
+    with connect() as db:
+        manifest = creative_snapshot(db, request, site_id, gallery_id, revision)
+        site = manifest.creative.model_dump(mode="json", exclude_none=True)
+        parts = {part.sha256: part for part in manifest.parts}
+        items = {str(item.id): item for item in manifest.items}
+        for medium in site["media"]:
+            item = items[medium["id"]]
+            part = parts[item.renditions.full]
+            medium.update(src=media_root(site_id, gallery_id, revision, item.id)+"/full",
+                          width=part.width, height=part.height)
+        return site
+
+
+@router.get(CREATIVE + "/index.html")
+def creative_shell(request: Request, site_id: UUID, gallery_id: UUID, revision: int):
+    root = reader_dir()
+    if not root:
+        raise HTTPException(404, "Website unavailable")
+    with connect() as db:
+        creative_snapshot(db, request, site_id, gallery_id, revision)
+    return FileResponse(root/"index.html")
+
+
+@router.get(CREATIVE + "/assets/{name}")
+def creative_asset(name: str, site_id: UUID, gallery_id: UUID, revision: int):
+    # Public, operator-built Reader code only. No uploaded HTML, media or arbitrary files.
+    root = reader_dir()
+    if root and re.fullmatch(r"[A-Za-z0-9_-]{1,128}\.(js|css)", name):
+        asset = root/"assets"/name
+        if asset.is_file() and asset.resolve().parent == (root/"assets").resolve():
+            return FileResponse(asset)
+    raise HTTPException(404, "Reader asset unavailable")
