@@ -23,3 +23,9 @@ node REPO/tools/places.mjs > places.json
 ~~~
 
 3. 结果与 prototypes/desktop-ai-worker/ui/assets/ 中同名文件逐字节相符。土地轮廓 SHA-256 为 668b1846e22eacdad644c6b3d1a741b43fcc0045052041380ac768e899cff280，243 条地名为 3cbe8e4d2a13b66dac5469b4307c24279f2c4b27ea8d00827437dca61996dbb0。
+
+## 0.9.0-alpha.8
+
+docs/alpha8/screenshots 下的实际试用界面可随 FRAYO 产品说明和原版软件分发。摄影师试用包可整体转发，机甲渲染样片可用于本轮体验、制作练习专题与示例网站。第三方摄影图片另见[逐图来源及使用条件](docs/CREATIVE-MEDIA-SOURCES.md)。不要把样片或软件标识当作自己的原创摄影作品署名。
+
+The trial screenshots can accompany FRAYO documentation. The original mecha renders are included for trial projects. [Photo credits and terms](docs/CREATIVE-MEDIA-SOURCES.md) apply separately.

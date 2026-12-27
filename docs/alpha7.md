@@ -1,6 +1,6 @@
 # 0.9.0-alpha.7 · 摄影网站创作试用版
 
-[下载与试用](https://github.com/papers-plane/frayo-public/releases/tag/v0.9.0-alpha.7) · [中文快速入门](Quick-Start-ZH.md) · [示例图片来源](CREATIVE-MEDIA-SOURCES.md)
+[下载与试用](https://github.com/papers-plane/frayo-public/releases/tag/v0.9.0-alpha.7) · [中文快速入门](https://github.com/papers-plane/frayo-public/blob/v0.9.0-alpha.7/docs/Quick-Start-ZH.md) · [示例图片来源](CREATIVE-MEDIA-SOURCES.md)
 
 本标签是分模块导出的公开快照。下列标识用于比对源文件，研发提交不属于公开仓库历史。
 
