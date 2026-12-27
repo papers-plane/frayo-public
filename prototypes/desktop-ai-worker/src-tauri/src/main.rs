@@ -63,8 +63,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             #[cfg(windows)]
-            if app.config().identifier == "com.frayo.ai097.qa" {
-                let _ = server::CREDENTIAL_SCOPE.set("AI097QA");
+            if app.config().identifier == "com.frayo.ai098.qa" {
+                let _ = server::CREDENTIAL_SCOPE.set("AI098QA");
             }
             #[cfg(windows)]
             if app.config().identifier == "com.frayo.beta01" {

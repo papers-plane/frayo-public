@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import ts from "typescript";
+import * as trial from "../ui/creative/templateTrial.ts";
 import { layouts, uid } from "../ui/creative/types.ts";
 
 // Node's native TypeScript loader cannot load React TSX. Transpile this project
@@ -16,7 +17,7 @@ const require = createRequire(import.meta.url);
 const loaded: Record<string, Function> = {};
 const imports = new Map([
   ["./types", { layouts, uid }], ["react", require("react")], ["react/jsx-runtime",require("react/jsx-runtime")],
-  ["./Renderer", {}], ["./Blog", {}], ["./Layout", {}], ["./editor.css", {}]
+  ["./templateTrial",trial], ["./Renderer", {}], ["./Blog", {}], ["./Layout", {}], ["./editor.css", {}]
 ]);
 new Function("exports", "require", outputText)(loaded,(name: string) => {
   assert.ok(imports.has(name)); return imports.get(name);

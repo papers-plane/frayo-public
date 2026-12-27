@@ -1,59 +1,37 @@
-# FRAYO
+# FRAYO · Turn your picks into a photography website
 
-> [Download Windows 0.8.4 Preview](https://github.com/papers-plane/frayo-public/releases/tag/v0.8.4-preview) · Unsigned. Verify the checksum first. Desktop screenshots show synthetic examples from 0.8.3. [Notices](THIRD-PARTY-NOTICES.md) · [Models](MODEL-LICENSES.md)
+[简体中文](README.md) · **[Windows x64 pre-release 0.9.0-alpha.8](https://github.com/papers-plane/frayo-public/releases/tag/v0.9.0-alpha.8)** · [Feedback](https://github.com/papers-plane/frayo-public/issues/new/choose)
 
-[中文](README.md) · [Windows download](docs/release-preview/DOWNLOAD.md) · [User manual](docs/release-preview/USER-MANUAL-EN.md) · [Feedback guide in Chinese](docs/release-preview/FEEDBACK-ZH.md)
+Organize photos locally, mark your picks, then open them in a visual editor. Build a portfolio, write a photo essay or blog post, and share a single HTML file that opens offline.
 
-FRAYO helps photographers select and organize photos on their computer, sequence them into stories, and publish finished collections to their own Gallery. It is designed for photographers editing a shoot and creators building a portfolio over time.
+**[Download the Windows installer](https://github.com/papers-plane/frayo-public/releases/download/v0.9.0-alpha.8/FRAYO-0.9.0-alpha.8-Windows-x64-Setup.exe)　|　[Get the photographer kit with the same installer and 12 sample images](https://github.com/papers-plane/frayo-public/releases/download/v0.9.0-alpha.8/FRAYO-098-Photographer.zip)**
 
-![FRAYO 0.8.3 Studio on Windows with three synthetic sample photos marked as picks](docs/release-preview/screenshots/installed-local-picks.jpg)
+Choose one download. You can skip Git, source archives, AI and server setup. The installer is unsigned. [Check the SHA-256 digest](https://github.com/papers-plane/frayo-public/releases/download/v0.9.0-alpha.8/SHA256SUMS.txt) before running it.
 
-## What you can do
+[First project in Chinese](docs/Quick-Start-ZH.md) · [Chinese manual](docs/User-Guide-ZH.md) · [Download the example site and open it in a browser](https://github.com/papers-plane/frayo-public/releases/download/v0.9.0-alpha.8/FRAYO-098-Paper-Plane.html) · [0.8.4 Personal Preview](https://github.com/papers-plane/frayo-public/releases/tag/v0.8.4-preview)
 
-- **Organize photos locally.** Start with an existing folder. Browse by rating, date, or camera and mark picks or rejects in batches. Selection, albums, and drafts work offline. Originals stay in their folders.
-- **Search and review with AI.** Once the local runtime and index are ready, try describing a photo in Chinese. Find exact duplicates, compare visually similar photos, and review burst or smart-album suggestions. Search relevance and suggestions vary with the input and model. You can review and correct the results.
-- **Build albums and Stories.** Create independent albums from the same library. Choose covers and sequences, assemble chapters by hand, and preview the result.
-- **Publish to a self-hosted Gallery.** Desktop sends selected copies to an authorized FRAYO Server for review and publication. Gallery displays work on desktop and mobile. The four official themes are Darkroom, Editorial Magazine, Modern Portfolio, and Photography Studio. Theme authors can try the [Developer Kit](prototypes/theme-developer-kit).
+![Trying a dark photography template with selected photos in FRAYO for Windows](docs/alpha8/screenshots/template.jpg)
 
-## One photo series in four Gallery themes
+## Make your first portfolio
 
-These browser captures show the same synthetic series in the [Theme Developer Kit](prototypes/theme-developer-kit). Run the preview locally to compare mobile layouts.
+The app and guides are in Chinese. Extract the kit, install the app and launch **FRAYO AI 098 QA**. Create a local album, choose the Photos folder, click a photo and press P to mark a pick. Click **编排** to open your picks together. Try a template, set a focal point and add text between images. Each page can use its own crops and captions.
 
-| Darkroom | Editorial Magazine |
+Click **浏览器预览** to view the current page. Click **导出 HTML**, check the omitted drafts and confirm. Anyone with that file can view the included images. Reopen your work from **最近项目**. To edit the [sample project](https://github.com/papers-plane/frayo-public/releases/download/v0.9.0-alpha.8/FRAYO-098-Paper-Plane.frayo-site), choose **新建网站 / 备份** then **从备份新建**.
+
+| Library filters before AI setup | Blog article and color table |
 | --- | --- |
-| ![Darkroom](docs/release-preview/screenshots/darkroom-desktop.jpg) | ![Editorial Magazine](docs/release-preview/screenshots/editorial-magazine-desktop.jpg) |
-| **Modern Portfolio** | **Photography Studio** |
-| ![Modern Portfolio](docs/release-preview/screenshots/modern-portfolio-desktop.jpg) | ![Photography Studio](docs/release-preview/screenshots/photography-studio-desktop.jpg) |
+| ![Local filters](docs/alpha8/screenshots/filter.jpg) | ![Blog editor](docs/alpha8/screenshots/blog.jpg) |
 
-## Privacy
+## Trial scope
 
-| Audience | Access |
-| --- | --- |
-| Public | Anyone can view published work. |
-| Friends | Access requires a valid grant enforced by the server. |
-| Private | Available only in authorized workflows and hidden from public and Friends audiences. |
+- **Local editing** requires Windows x64 and Microsoft Edge WebView2. Installing a missing WebView2 runtime may require internet access. Try backed-up images first. 098 installs separately from 0.8.4 and 097. Keep previous projects and originals. A complete automatic migration from [alpha.7](https://github.com/papers-plane/frayo-public/releases/tag/v0.9.0-alpha.7) is unavailable.
+- **Optional local AI** downloads models and runtime components on demand. CPU mode is available. NVIDIA acceleration depends on the hardware and driver. Restricted networks can interrupt setup. Review suggested labels, duplicate groups and similarity matches before making decisions.
+- **Optional self-hosting** requires an administrator, a compatible server and publishing credentials. Server releases require review. Public sites are visible to everyone, Friends requires authorization, and Private is managed on the server. The full publishing workflow with this installer, physical phones and some Windows scaling settings still need testing.
 
-FRAYO keeps originals, drafts, and local AI indexes separately. With a compatible runtime and model installed, inference runs on your own computer. Publishing transfers selected copies to the server you configure. Withdrawal or a permission change cannot recover copies a visitor already saved.
+## Contribute
 
-## Install and try it
+[Issues](https://github.com/papers-plane/frayo-public/issues/new/choose) are public. Keep private photos, paths, databases, credentials and sensitive logs out of reports. Follow [Security](SECURITY.md) for private disclosures.
 
-Offline tests on a Windows 11 x64 VM with WebView2 covered a clean install, upgrade from 0.8.3 with an existing album, reinstall and backup recovery. Microsoft Edge WebView2 is required and the installer may fetch it if missing. The installer is unsigned. Use a separate profile with backed-up copies of photos. AI also requires a compatible runtime and a local SigLIP model. CPU inference is available. NVIDIA GPU inference needs compatible drivers and runtime. You can curate photos before installing AI.
+The buildable source lives in `prototypes`. [Architecture](ARCHITECTURE.md) · [Build and self-hosting](BUILD.md) · [Theme Developer Kit](prototypes/theme-developer-kit) · [Versions](versions.json) · [Contributing](CONTRIBUTING.md) · [Community](COMMUNITY.md) · [Privacy](PRIVACY.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md)
 
-1. [Download the Windows x64 installer](docs/release-preview/DOWNLOAD.md) and check its SHA-256 listed on the Release page.
-2. Open **FRAYO** from the Start menu, create a local album, and select a small photo folder with a backup.
-3. Mark picks, then arrange covers, order, or chapters. Use your authorized server when you are ready to publish.
-
-![FRAYO 0.8.3 Studio on Windows showing the new local album screen](docs/release-preview/screenshots/installed-default-ready.jpg)
-
-## Preview status and feedback
-
-Local selection, albums, sequencing, and backups are available in Personal Preview. AI assistance and theme extensions are in preview. After a cancellation, local and server upload states may differ. Check the task state before retrying. For feedback, [open an issue](COMMUNITY.md) with the steps, expected and actual results, and a screenshot you can share.
-
-[Self-hosting guide](BUILD.md) · [Contributing](CONTRIBUTING.md) · [0.9.0 roadmap](ROADMAP.md)
-
-## Dependencies and licenses
-
-FRAYO uses Tauri, React, and other third-party components. Module dependency manifests record versions. The Windows installer template includes the [Tauri MIT license](prototypes/desktop-ai-worker/src-tauri/nsis/LICENSE-TAURI-MIT). Third-party software and models retain their own licenses. FRAYO's own software is licensed under the [MIT License](LICENSE), copyright © 2026 Paper Plane (papers-plane). See [distribution instructions](COPYING.md). The software license excludes [branding, cover art and sample images](BRAND.md), user photography and model weights.
-
-
-[Build & self-hosting / 构建与自托管](BUILD.md) · [社区 / Community](COMMUNITY.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+FRAYO software by Paper Plane (papers-plane) is [MIT licensed](LICENSE). [Brand assets](BRAND.md), [sample media](docs/CREATIVE-MEDIA-SOURCES.md), user photos and [models](MODEL-LICENSES.md) are licensed separately. For Tauri, React and other components, see [distribution instructions](COPYING.md), [third-party notices](THIRD-PARTY-NOTICES.md) and [release provenance, notices and MPL sources](docs/alpha8.md).

@@ -6,6 +6,6 @@ export const layouts=["Masonry","Justified","Grid","Aspect Grid","Magazine","Ful
 export type Layout=typeof layouts[number];
 export type Block={id:string;version:1;kind:"heading"|"text"|"photos"|"compare"|"quote"|"divider"|"space"|"chapter"|"parameters"|"video"|"related"|"toc";text?:string;rich?:object;layout?:Layout;shots?:Shot[];style?:Style;tablet?:Style;mobile?:Style;target?:string};
 export type Page={draft?:boolean;nav?:boolean;blogIndex?:boolean;id:string;mode:"Gallery"|"Story"|"Blog";title:string;template:string;blocks:Block[];slug:string;seoTitle?:string;published?:boolean;description?:string;author?:string;date?:string;category?:string;tags?:string[];pinned?:boolean;archived?:boolean;cover?:string;style?:Style;mobile?:Style;tablet?:Style};
-export type Site={description?:string;logo?:string;cover?:string;defaultTemplate?:string;home?:string;version:1;id:string;title:string;pages:Page[];media:Media[]};
+export type Site={albumSelection?:string[];description?:string;logo?:string;cover?:string;defaultTemplate?:string;home?:string;version:1;id:string;title:string;pages:Page[];media:Media[]};
 export const uid=()=>crypto.randomUUID() as string;
 export type EditorProps={site:Site;page:Page;change:(site:Site)=>void;open:(pageId:string)=>void;undo:()=>void;redo:()=>void;canUndo:boolean;canRedo:boolean;preview:()=>void};

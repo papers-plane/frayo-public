@@ -4,19 +4,27 @@
 
 Windows 构建使用本目录的配置、资源和锁文件。默认开发配置保留原型版本，必须使用下列覆盖配置构建发行候选。安装器资源包括 legal 和 Worker。正式下载需同时提供 MPL 对应源码。
 
-## Desktop
+## Desktop · 0.9.0-alpha.8
+
+本版独立安装身份为 com.frayo.ai098.qa。见[构建来源与声明](docs/alpha8.md)。Rust 测试需要 Python 3.12 和 CPU 测试依赖。请在新克隆中运行，勿复用个人环境。仅打包时可跳过从 python -m venv 到 cargo test 的测试准备及执行步骤。
 
 在隔离的 Windows 11 x64 构建环境准备 Node 24、Rust stable MSVC、Visual Studio C++ 工具、Windows SDK 和 WebView2。进入 prototypes/desktop-ai-worker，运行以下 PowerShell 命令。不得在日用资料上执行验证安装。
 
 ```powershell
-npm ci
+npm ci --maxsockets=3
 npm test
 npm run build
-cargo test --locked --manifest-path src-tauri/Cargo.toml
+python ../../tools/check_versions.py --negative-test
+python ../../tools/check_suites.py --negative-test
+python ../../tools/check_windows_notices.py
+python -m venv ../../.venv
+../../.venv/Scripts/python.exe -m pip install -r worker/requirements-cpu.txt
+$env:FRAYO_WORKER_PYTHON=(Resolve-Path ../../.venv/Scripts/python.exe).Path
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml
 $env:CARGO_PROFILE_RELEASE_STRIP='symbols'
 $prefixes = @((Resolve-Path ../..).Path, $HOME)
 $env:CARGO_ENCODED_RUSTFLAGS = @($prefixes | ForEach-Object { "--remap-path-prefix=$_=/source"; "--remap-path-prefix=$($_.Replace('\','/'))=/source" }) -join [char]31
-npm run tauri -- build --ci --bundles nsis --config src-tauri/tauri.personal-preview.conf.json -- --locked
+npm run tauri -- build --ci --bundles nsis --config src-tauri/tauri.ai09.conf.json -- --locked
 ```
 
 NSIS 输出在默认 Cargo target 的 release/bundle/nsis。正式发布前还需构建路径脱敏和二进制复审。Python、模型与 AI 加速运行时独立准备。主题预览按 [Developer Kit](prototypes/theme-developer-kit/README.md) 先生成合成图片。

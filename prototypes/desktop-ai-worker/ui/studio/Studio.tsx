@@ -1,3 +1,7 @@
+import {prepareAlbum} from "../creative/AlbumBridge";
+import {catalog,store} from "../creative/store";
+import {example} from "../creative/examples";
+import {uid} from "../creative/types";
 import {Creative} from "../creative/Creative";
 import { invoke } from "@tauri-apps/api/core";
 import { Access } from "../Access.tsx";
@@ -64,6 +68,23 @@ export function Studio() {
     [removing, setRemoving] = useState(false),
     [failure, setFailure] = useState(""),
     [busy, setBusy] = useState(false);
+  const [publishing,sendTo]=useState("");
+  const [editing,edit] = useState("");
+  const [projects,showProjects]=useState<{id:string;title:string}[]>([]);
+  const [opening,preparing]=useState(false);
+  const [notice,report]=useState("");
+  useEffect(()=>{
+    if(editing)return;
+    let live=true;
+    catalog().then(items=>{if(live)showProjects(items)}).catch(()=>report("无法读取本机作品，请重新打开程序。"));
+    return ()=>{live=false};
+  },[editing,page]);
+  async function enter(make:()=>Promise<string>){
+    if(opening)return;
+    preparing(true);report("");
+    try{edit(await make())}catch(error){report(error instanceof Error?error.message:"未能打开作品，请稍后重试")}
+    finally{preparing(false)}
+  }
   const a = db.list.find((x) => x.id === page);
   const activeAlbum = db.list.find((entry) => entry.id === localStorage.last) ?? db.list[0];
   const removalDialog = useRef<HTMLDialogElement>(null);
@@ -73,6 +94,7 @@ export function Studio() {
     ?? sourceAlbums[0];
   function go(id: string) {
     if (id === "新建影集") selectSource(defaultSource?.id ?? "");
+    report("");sendTo("");
     setJump(undefined);
     setInitialPanel(undefined);
     setPage(id);
@@ -94,7 +116,7 @@ export function Studio() {
   useEffect(() => {
     if (removing) removalDialog.current?.showModal();
   }, [removing]);
-  if (page === "创作工作室") return <Creative albums={db.list} dark={theme==="深色"} exit={()=>go("最近项目")} />;
+  if (editing) return <Creative initial={editing} publish={target=>{edit("");go(target.id);sendTo(target.id)}} albums={db.list} dark={theme==="深色"} exit={()=>edit("")} backLabel={a?"返回选片":"返回"+page} />;
   if (access) return <Access dark={theme === "深色"} done={() => setAccess(false)} />;
   if (page === "旧图库")
     return (
@@ -132,7 +154,7 @@ export function Studio() {
             <span>{s}</span>
           </button>
         ))}
-        <button title="创作工作室" onClick={()=>go("创作工作室")}><Icon name="layers"/><span>创作工作室</span></button>
+
         <div className="railtitle">影集</div>
         {page !== "新建影集" && db.list.length > 0 && (
           <button className="new" title="新建影集" onClick={() => go("新建影集")}>
@@ -176,8 +198,10 @@ export function Studio() {
             <button onClick={() => (db.ready ? db.flush() : location.reload())}>重试</button>
           </div>
         )}
+        {notice&&<div role="alert">{notice} <button onClick={()=>report("")}>关闭</button></div>}
+        {opening&&<div role="status">正在准备作品，请稍候…</div>}
         {a ? (
-          <Workspace jump={jump} albums={db.list} initialPanel={initialPanel} key={a.id} a={a} save={db.save} saving={db.saving} failed={!!db.error} go={go}
+          <Workspace publishing={publishing===a.id} arrange={()=>void enter(()=>prepareAlbum(a))} jump={jump} albums={db.list} initialPanel={initialPanel} key={a.id} a={a} save={db.save} saving={db.saving} failed={!!db.error} go={go}
             deleteDraft={a.libraryId && !draftTarget(a.id) ? () => {
               setFailure("");
               setRemoving(true);
@@ -324,7 +348,26 @@ export function Studio() {
                           <h1>{page === "最近项目" ? "继续上次的创作" : "网站工作区"}</h1>
                           <span className="grow" />
                         </div>
-                        {!db.list.length && (
+                        <section className="sheet">
+                          <div className="row heading"><h2>本机作品</h2><span className="grow"/>
+                            <button className="primary" disabled={opening} onClick={()=>void enter(async()=>{
+                              const s=example(5);
+                              const id=uid();
+                              await store({...s,id,title:"新网站",home:s.pages[0].id,pages:[{...s.pages[0],title:"首页",slug:"home"}]},0);
+                              return id;
+                            })}>新建空白网站</button>
+                          </div>
+                          {!projects.length&&<p>先在影集里精选照片，点「编排」即可制作摄影专题。也可以直接新建网站写文章。</p>}
+                          {projects.map(item=><div className="row" key={item.id}>
+                            <small>{item.id.startsWith("album-")?"影集编排":"网站"}</small>
+                            <button disabled={opening} onClick={()=>edit(item.id)}>{item.title||"未命名作品"} · 继续编辑 →</button>
+                          </div>)}
+                          <details><summary>查看示例和模板</summary>
+                            {["极简人像","风景集","模型专题","制作日志","摄影博客","空白练习"].map((label,i)=><button key={label} onClick={()=>edit(String(i))}>{label}</button>)}
+                          </details>
+                        </section>
+                        {page==="最近项目"&&<h2>影集选片</h2>}
+                        {page==="最近项目"&&!db.list.length && (
                           <div className="sheet welcomeStudio">
                             <Icon name="album" />
                             <h2>从本地照片开始</h2>
@@ -334,7 +377,7 @@ export function Studio() {
                             </button>
                           </div>
                         )}
-                        <div className="recents">
+                        {page==="最近项目"&&<div className="recents">
                           {db.list.map((b) => {
                             const cover = b.refs[b.cover || b.order.find((k) => !b.edits[k]?.hidden) || ""];
                             return (
@@ -351,11 +394,11 @@ export function Studio() {
                                   {draftTarget(b.id)?.origin || "本地工作稿"}　·　精选 {b.picks.length} 张
                                 </small>
                                 <small>{new Date(b.updated).toLocaleString()}</small>
-                                <b>继续编辑 →</b>
+                                <b>继续选片 →</b>
                               </button>
                             );
                           })}
-                        </div>
+                        </div>}
                         {page === "我的网站" && (
                           <details>
                             <summary>管理服务器连接</summary>

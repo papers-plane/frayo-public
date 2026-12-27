@@ -57,7 +57,7 @@ export function Publish({
   const [editions,offer]=useState<{label:string,site:Omit<Site,"media">&{media:{id:string,alt:string}[]}}[]>([]);
   const [choice,choose]=useState("");
   const [omit,exclude]=useState<string[]>([]);
-  const frozen=choice?editions[Number(choice)]?.site:undefined;
+  const frozen=choice&&choice!=="legacy"?editions[Number(choice)]?.site:undefined;
   const creative=frozen?submissionScope(frozen,omit):undefined;
   const broken=creative?.pages.some(p=>p.blocks.some(b=>b.target&&!creative.pages.some(q=>q.id===b.target)));
   async function listWebsites(){
@@ -220,8 +220,8 @@ export function Publish({
     <div className="publish sheet">
       <small>03　 /　 发布准备</small>
       <h1>{creative?.title??a.title}</h1>
-      <p>无需账号或服务器。进入创作工作室，点「预览网站」即可在本机浏览，保存版本也不会上传。</p>
-      <button onClick={studio} disabled={!ready}>仅在本机预览</button>
+      <p>无需账号或服务器。进入编排后可直接浏览器预览或导出 HTML。要提交服务器，请先保存历史版本，再在这里选取。</p>
+      <button onClick={studio} disabled={!ready}>打开编排与导出</button>
       <details>
         <summary>部署到自己的服务器</summary>
         <ol>
@@ -245,7 +245,7 @@ export function Publish({
         <b>
           {keys.length} 张展示 · {creative ? "网站" : a.layout}
         </b>
-        <button onClick={back}>返回最终预览</button>
+        <button onClick={back}>返回编排</button>
       </div>
       <p>
         {prior.length ? "相对上次提交" : "首次提交"}　新增 {added}　更新 {changed}　移除 {removed}
@@ -340,9 +340,9 @@ export function Publish({
             {target.origin} / {target.galleryId} · {target.audience}
           </p>
           {publishAudience&&<div>
-            <button disabled={busy||running} onClick={()=>run(listWebsites)}>选择工作室网站版本</button>
-            {!!editions.length&&<label>提交内容<select value={choice} onChange={e=>{choose(e.target.value);exclude([]);agree("")}}>
-              <option value="">原影集</option>{editions.map((v,i)=><option key={i} value={String(i)}>{v.label}</option>)}
+            <button disabled={busy||running} onClick={()=>run(listWebsites)}>载入已保存的版本</button>
+            {<label>提交内容<select value={choice} onChange={e=>{choose(e.target.value);exclude([]);agree("")}}>
+              <option value="">选择提交版本</option><option value="legacy">仅原影集照片（不含新版编排）</option>{editions.map((v,i)=><option key={i} value={String(i)}>{v.label}</option>)}
             </select></label>}
             {frozen&&creative&&<fieldset><legend>网站提交范围 · {creative.pages.length} 页 · {keys.length} 张 · 缺失 {missing.length} 张</legend>
               {frozen.pages.map(p=><label className="check" key={p.id}>
@@ -369,7 +369,7 @@ export function Publish({
           <button
             className="primary"
             disabled={
-              !matched || (!!same && (job?.state==="paused"||job?.state==="failed")) || confirm !== stamp ||
+              (!creative && choice!=="legacy") || !matched || (!!same && (job?.state==="paused"||job?.state==="failed")) || confirm !== stamp ||
               !ready ||
               busy ||
               running ||

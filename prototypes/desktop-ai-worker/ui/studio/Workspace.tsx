@@ -30,6 +30,8 @@ const modes = ["选片", "编排", "发布"],
   filters = ["全部", "待处理", "精选", "排除"] as const;
 const file = (p: Photo) => p.path.split(/[\\/]/).pop() ?? p.path;
 type Props = {
+  publishing:boolean;
+  arrange: () => void;
   albums: Album[];
   jump?: {album:string; item:SmartAlbum};
   initialPanel?: "来源" | "AI";
@@ -41,13 +43,13 @@ type Props = {
   deleteDraft?: () => void;
   createTopic: (title: string, members: Photo[], cover: string) => Promise<void>;
 };
-export function Workspace({ albums, jump, initialPanel, a, save: write, go, saving, failed, createTopic, deleteDraft }: Props) {
+export function Workspace({ publishing, arrange, albums, jump, initialPanel, a, save: write, go, saving, failed, createTopic, deleteDraft }: Props) {
   const key = "view." + a.id;
   const [publishTarget, setPublishTarget] = useState(() => draftTarget(a.id));
   const [view, set] = useState(
     () =>
       ({
-        mode: 0,
+
         rules: emptyRules,
         filter: "全部",
         query: "",
@@ -55,9 +57,11 @@ export function Workspace({ albums, jump, initialPanel, a, save: write, go, savi
         sort: "精选顺序",
         size: 218,
         ...JSON.parse(localStorage.getItem(key) || "{}"),
+        ...(publishing?{mode:2}:{mode:0}),
       }) as { mode: number; filter: string; query: string; stars: string; sort: string; size: number; rules: Rules },
   );
-  const { mode, filter, query, stars, sort, size, rules } = view;
+  const { mode: storedMode, filter, query, stars, sort, size, rules } = view;
+  const mode = storedMode === 1 ? 0 : storedMode;
   const change = (patch: Partial<typeof view>) => {
     const next = { ...view, ...patch };
     set(next);
@@ -229,6 +233,7 @@ export function Workspace({ albums, jump, initialPanel, a, save: write, go, savi
     save(editPhotos(a, ps, patch));
   }
   function switchMode(m: number) {
+    if (m === 1) { change({mode:0}); arrange(); return; }
     if (trial && m === 2) {
       show("模板");
       tell("先应用或取消模板试览");
@@ -723,7 +728,7 @@ export function Workspace({ albums, jump, initialPanel, a, save: write, go, savi
           )}
           {mode === 2 && (
             <div className="scroll">
-              <Publish studio={() => go("创作工作室")}
+              <Publish studio={arrange}
                 a={a}
                 map={photos}
                 target={publishTarget}
@@ -781,7 +786,7 @@ export function Workspace({ albums, jump, initialPanel, a, save: write, go, savi
                 </label>
                 <button onClick={() => show("来源")}>管理来源</button>
                 {a.libraryId && <button onClick={() => go(a.libraryId!)}>返回原图库影集</button>}
-                <button onClick={() => switchMode(1)}>选择模板与封面</button>
+                <button onClick={() => switchMode(1)}>编排与封面</button>
                 {deleteDraft && !publishTarget && <button onClick={deleteDraft} disabled={saving || failed}>
                   删除此本机工作稿
                 </button>}

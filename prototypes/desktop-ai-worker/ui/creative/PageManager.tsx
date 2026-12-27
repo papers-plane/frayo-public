@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {templateName} from "./templateTrial";
 import {templates} from "./Layout";
 import {uid,type Page,type EditorProps,type Site} from "./types";
 
@@ -68,7 +69,7 @@ export function PageManager({site,page,change,open}:Props){
       {site.media.map((m,i)=><option key={m.id} value={m.id}>{i+1} · {m.alt||"作品"}</option>)}
     </select></label>;
   }
-  const choices=Object.keys(templates).map(t=><option key={t}>{t}</option>);
+  const choices=Object.keys(templates).map(t=><option key={t} value={t}>{templateName(t)}</option>);
   return <div className="cs-manager">
     <details className="cs-settings"><summary>网站设置</summary>
       <label>站点名称<input value={site.title} onChange={e=>change({...site,title:e.target.value})}/></label>
@@ -76,7 +77,7 @@ export function PageManager({site,page,change,open}:Props){
       {artwork("网站 Logo",site.logo,logo=>change({...site,logo}))}
       {artwork("网站封面",site.cover,cover=>change({...site,cover}))}
       {!site.media.length&&<small>先从图库选图，再设置标志和封面。</small>}
-      <label>新页默认主题<select value={site.defaultTemplate??""} onChange={e=>change({...site,defaultTemplate:e.target.value||undefined})}>
+      <label>新页默认模板<select value={site.defaultTemplate??""} onChange={e=>change({...site,defaultTemplate:e.target.value||undefined})}>
         <option value="">按页面类型推荐</option>{choices}
       </select></label>
       <small>保留已有页面的独立模板。</small>
@@ -85,7 +86,7 @@ export function PageManager({site,page,change,open}:Props){
     {create&&<div className="cs-create">
       <label>页面类型<select value={kind} onChange={e=>pick(e.target.value as Kind)}>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
       <label>起始模板<select value={theme} onChange={e=>choose(e.target.value)}>
-        <option value="">{site.defaultTemplate??"自动推荐"}</option>{choices}</select></label>
+        <option value="">{site.defaultTemplate?templateName(site.defaultTemplate):"自动推荐"}</option>{choices}</select></label>
       <button onClick={()=>add(newPage(kind,theme||site.defaultTemplate))}>创建{kind}</button>
     </div>}
     <input aria-label="查找页面" placeholder="标题、分类或标签" value={query} onChange={e=>search(e.target.value)}/>
@@ -111,7 +112,7 @@ export function PageManager({site,page,change,open}:Props){
     <label className="check"><input type="checkbox" checked={page.nav!==false} onChange={e=>update({nav:e.target.checked})}/>在导航中显示</label>
     <label className="check"><input type="checkbox" checked={!draft} disabled={(!draft&&currentHome)||(!!draft&&invalid)}
       onChange={e=>update({draft:!e.target.checked,published:page.mode==="Blog"?e.target.checked:page.published})}/>纳入发布版本</label>
-    <small>{draft?"草稿只供编辑预览。":"已选入待发布范围，尚未上传。"}隐藏导航不会限制访问。</small>
+    <small>{draft?"草稿只供预览，不会随版本导出。":"已选入待发布范围，尚未上传。"}隐藏导航不会限制访问。</small>
     <button disabled={currentHome||invalid} onClick={()=>update({draft:false,published:page.mode==="Blog"?true:page.published},{home:page.id})}>
       {currentHome?"当前首页":draft?"纳入发布并设为首页":"设为首页"}</button>
     {page.mode==="Blog"&&<>

@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { previewScope,included } from "./deliveryScope";
 import { previewCopy } from "./files";import type { Site } from "./types";
 
 type Status = { url: string | null; siteId: string | null; revision: number; opened: boolean };
 type Action = "start" | "open" | "refresh" | "stop" | "status";
 
-export function PreviewButton({ site }: { site: Site }) {
+export function PreviewButton({ site,pageId }: { site: Site;pageId:string }) {
+  const [whole,setWhole]=useState(false);
+  const page=site.pages.find(p=>p.id===pageId)??site.pages.find(p=>p.id===site.home)??site.pages[0];
+  const entire=whole&&site.pages.length>1;
+  const target=entire?"整站 · "+site.title:page.title+(included(page)?"":"（本机草稿）");
   const [state, setState] = useState<Status>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -27,7 +32,7 @@ export function PreviewButton({ site }: { site: Site }) {
     try {
       const result = await invoke<Status>("preview_manage", {
         action,
-        site: action === "start" || action === "refresh" ? await previewCopy(site) : null,
+        site: action === "start" || action === "refresh" ? await previewCopy(previewScope(site,entire?undefined:page.id)) : null,
       });
       if (serial.current !== token) return;
       setState(result);
@@ -35,14 +40,16 @@ export function PreviewButton({ site }: { site: Site }) {
         setDetail(true);
         setError("浏览器没有自动打开，请复制下方完整地址在本机打开。");
       } else if (action === "refresh") {
-        setMessage("预览已更新，浏览器会自动刷新。");
+        setMessage("已刷新 · "+target);
+      } else if(action==="start"){
+        setMessage("已打开 · "+target);
       } else if (action === "stop") {
         setDetail(false);
         setMessage("本机预览已停止。");
       }
     } catch (e) {
       if (serial.current !== token) return;
-      setError(typeof e === "string" && e.length < 100 ? e : "无法更新本机预览，请重试。");
+      setError(e instanceof Error ? e.message : typeof e === "string" && e.length < 100 ? e : "无法更新本机预览，请重新点击浏览器预览。");
       setDetail(true);
     } finally {
       if (action !== "status") {
@@ -62,10 +69,14 @@ export function PreviewButton({ site }: { site: Site }) {
   }, [site.id]);
 
   return <>
-    {!same && <button disabled={pending} onClick={() => void run("start")}
-      title={state?.url ? "将停止上个网站的本机预览" : "在默认浏览器预览工作稿，含未发布的文章"}>
-      {pending ? "正在准备预览…" : "预览网站"}
-    </button>}
+    {site.pages.length>1&&<select aria-label="浏览器预览范围" disabled={pending} value={entire?"all":"page"} onChange={e=>setWhole(e.target.value==="all")}>
+      <option value="page">当前页 · {page.title}</option>
+      <option value="all">整站 · 不含草稿</option>
+    </select>}
+    <button disabled={pending} onClick={() => void run("start")}
+      title={"在默认浏览器打开 "+target+(state?.url?"，替换上一次预览":"")}>
+      {pending ? "正在准备预览…" : "浏览器预览"}
+    </button>
     {state?.url && <>
       {same && <button disabled={pending} onClick={() => void run("refresh")}>刷新预览</button>}
       <button aria-expanded={detail} onClick={() => setDetail(!detail)}>
@@ -75,7 +86,7 @@ export function PreviewButton({ site }: { site: Site }) {
     </>}
     {(error || message) && <small role={error ? "alert" : "status"}>{error || message}</small>}
     {detail && state?.url && <div className="cs4-pop" style={{ flexBasis: "100%" }}>
-      <label>仅本机可见 · 工作稿预览（含未发布文章）
+      <label>仅本机可见 · 最近一次预览
         <input aria-label="本机预览地址" type="text" readOnly value={state.url}
           onFocus={event => event.currentTarget.select()} style={{ width: "min(100%, 490px)" }} />
       </label>
