@@ -29,7 +29,9 @@ export function publishable(site:Site){
 export function referenced(site:Site){
  const {pages}=site;
  const media=site.media.filter(m=>m.id===site.cover||m.id===site.logo||pages.some(p=>p.cover===m.id||p.blocks.some(b=>b.shots?.some(s=>s.id===m.id))));
- return {...site,media}
+ const result={...site,media};
+ delete (result as Site & {albumSelection?:string[]}).albumSelection;
+ return result
 }
 let pending:Promise<IDBDatabase>|undefined;
 function database(){

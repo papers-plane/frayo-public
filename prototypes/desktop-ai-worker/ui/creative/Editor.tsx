@@ -3,6 +3,7 @@ import { layouts, uid, type Block, type Device, type EditorProps, type Layout, t
 import { PageCanvas } from "./Renderer";
 import { PageManager } from "./Blog";
 import { templates } from "./Layout";
+import {templateName,tryTemplate,type Preset} from "./templateTrial";
 import "./editor.css";
 
 type Kind = Block["kind"];
@@ -12,7 +13,7 @@ const labels:Record<Layout,string>={Masonry:"等宽瀑布流",Justified:"等高�
 const sizes={desktop:1280,tablet:820,mobile:390};
 const devices:Record<Device,string>={desktop:"桌面",tablet:"平板",mobile:"手机"};
 const tabs=["页面","结构","区块","素材","模板"] as const;
-type Preset=Pick<Page,"template"|"style"|"mobile"|"tablet">&{layout?:Layout};
+
 const storage="frayo.creative.presets.1";
 const styleKey=(d:Device)=>d==="desktop"?"style":d;
 const newText=():Block=>({id:uid(),version:1,kind:"text",text:""});
@@ -31,13 +32,14 @@ export function separate(block:Block,index:number,between:Block):Block[]{
 function title(b:Block){return b.kind==="photos"?(labels[b.layout??"Grid"]+" · "+(b.shots?.length??0)+" 张"):b.text?.slice(0,16)||names[b.kind];}
 
 export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}:EditorProps){
-  const [tab,setTab]=useState<typeof tabs[number]>(page.blocks.length?"结构":"页面");
+  const [tab,setTab]=useState<typeof tabs[number]>(page.blocks.some(b=>b.shots?.length)?"模板":page.blocks.length?"结构":"页面");
   const [device,setDevice]=useState<Device>("desktop");
   const [selection,setSelection]=useState("");
   const [photo,setPhoto]=useState<number>();
   const [zoom,setZoom]=useState(0);
   const [available,setAvailable]=useState(760);
-  const [trial,setTrial]=useState<Page>();
+  const [trial,setTrial]=useState<Preset>();
+  const [mode,setMode]=useState<"simple"|"keep"|"groups">("simple");
   const [name,setName]=useState("");
   const [note,setNote]=useState("");
   const [presets,setPresets]=useState<Record<string,Preset>>(()=>{
@@ -45,8 +47,21 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
   });
   const [source,setSource]=useState<Drag>();
   const [marker,setMarker]=useState<number>();
-  const [left,setLeft]=useState(true);
-  const [right,setRight]=useState(true);
+  const [left,showLeft]=useState(true);
+  const [right,showRight]=useState(true);
+  const [narrow,compact]=useState(()=>window.innerWidth<=960);
+  const [side,prefer]=useState<"left"|"right">("left");
+  const leftVisible=left&&(!narrow||side==="left");
+  const rightVisible=right&&(!narrow||side==="right");
+  const inspector=useRef<HTMLElement>(null);
+  function setLeft(value:boolean){showLeft(value);if(value)prefer("left")}
+  function setRight(value:boolean){showRight(value);if(value)prefer("right")}
+  useEffect(()=>{
+    const query=window.matchMedia("(max-width: 960px)");
+    const update=()=>compact(query.matches);
+    query.addEventListener("change",update);
+    return ()=>query.removeEventListener("change",update);
+  },[]);
   const scroller=useRef<HTMLDivElement>(null);
   const blocks=page.blocks;
   const at=blocks.findIndex(b=>b.id===selection);
@@ -57,7 +72,12 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
   const key=styleKey(device);
   const current=shot??block??page;
   const style:Style={...(shot?{ratio:block?.[key]?.ratio??block?.style?.ratio,fit:block?.[key]?.fit??block?.style?.fit}:{}),...current.style,...current[key]};
-  const shown=trial?.id===page.id?trial:undefined;
+  const shown=trial&&tryTemplate(page,trial,trial.layout??templates[trial.template]?.layout,mode);
+  const samples=blocks.filter(b=>!(b[key]?.hidden??b.style?.hidden)).flatMap(b=>b.shots??[]).filter(s=>!(s[key]?.hidden??s.style?.hidden))
+    .slice(0,4).flatMap(s=>site.media.find(m=>m.id===s.id)??[]);
+  const draft=page.draft||(page.mode==="Blog"&&!page.published);
+  const pageType=page.blogIndex?"博客列表":page.mode==="Blog"?"文章":page.mode==="Story"?"图文故事":"摄影专题";
+  useEffect(()=>{inspector.current?.scrollTo(0,0)},[page.id,selection,photo]);
   const width=sizes[device];
   const scale=zoom||Math.min(1,(available-32)/width);
   useEffect(()=>{
@@ -65,9 +85,10 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
     const observer=new ResizeObserver(()=>setAvailable(el.clientWidth));
     observer.observe(el);return ()=>observer.disconnect();
   },[]);
-  useEffect(()=>{setSelection("");setPhoto(undefined);setTrial(undefined);setNote("");setSource(undefined);setMarker(undefined);scroller.current?.scrollTo(0,0)},[page.id]);
+  useEffect(()=>{setSelection("");setPhoto(undefined);setTrial(undefined);setMode("simple");setNote("");setSource(undefined);setMarker(undefined);scroller.current?.scrollTo(0,0)},[page.id]);
   function select(id:string,index?:number,focus=false){
     setSelection(id);setPhoto(index);
+    if(index!=null||(!focus&&id!==selection)||(focus&&id&&blocks.some(b=>b.id===id&&b.kind!=="photos"&&b.kind!=="compare")))setRight(true);
     if(focus)requestAnimationFrame(()=>{
       const node=Array.from(scroller.current?.querySelectorAll<HTMLElement>("[data-block]")??[]).find(e=>e.dataset.block===id);
       node?.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -153,9 +174,7 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
     end();
   }
   function propose(p:Preset){
-    const layout=p.layout??templates[p.template]?.layout;
-    setTrial({...page,template:p.template,style:p.style??page.style,tablet:p.tablet??page.tablet,mobile:p.mobile??page.mobile,
-      blocks:blocks.map(b=>b.kind==="photos"&&!b.text&&!b.rich&&layout?{...b,layout}:b)});
+    setTrial(p);
   }
   function remember(){
     if(!name.trim()||Object.hasOwn(presets,name.trim())){setNote("请输入未使用的名称");return;}
@@ -192,19 +211,19 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
   </div>;
   return <section className="ce" onDragEnd={end}>
     <div className="ce-bar">
-      <button aria-pressed={left} onClick={()=>setLeft(!left)}>素材与结构</button>
+      <button aria-pressed={leftVisible} onClick={()=>setLeft(!leftVisible)}>素材与结构</button>
       <button disabled={!canUndo||!!shown} onClick={undo}>撤销</button><button disabled={!canRedo||!!shown} onClick={redo}>重做</button>
       <div className="seg">{(Object.keys(devices) as Device[]).map(d=><button key={d} aria-pressed={device===d} onClick={()=>{setDevice(d);setZoom(0);}}>{devices[d]}</button>)}</div>
       <select aria-label="画布缩放" value={zoom} onChange={e=>setZoom(+e.target.value)}>{[0,.5,.75,1,1.25].map(n=><option key={n} value={n}>{n?n*100+"%":"适应窗口"}</option>)}</select>
-      <button aria-pressed={right} onClick={()=>setRight(!right)}>属性</button>
-      <button className="primary" disabled={!!shown} onClick={preview}>预览</button>
+      <button aria-pressed={rightVisible} onClick={()=>setRight(!rightVisible)}>属性</button>
+      <button className="primary" disabled={!!shown} onClick={preview}>设备预览</button>
     </div>
     <div className="ce-body">
-      {left&&<aside className="ce-side ce-left">
-        <div className="ce-tabs">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setTrial(undefined);}}>{t}</button>)}</div>
+      {leftVisible&&<aside className="ce-side ce-left">
+        <div className="ce-tabs">{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setTrial(undefined);setMode("simple");}}>{t}</button>)}</div>
         {tab==="页面"&&<PageManager site={site} page={page} change={change} open={open}/>}
         {tab==="结构"&&<>
-          <button className="ce-full" aria-pressed={!block} onClick={()=>select("")}>{page.title||"页面设置"}</button>
+          <button className="ce-full" aria-pressed={!block} onClick={()=>{select("");setRight(true)}}>{page.title||"页面设置"}</button>
           <small>拖动排序 · 点击定位</small>
           {blocks.map((b,i)=><button key={b.id} draggable aria-pressed={selection===b.id}
             className={"ce-full "+(marker===i?"ce-before":"")} onDragStart={e=>start(e,{block:b.id})}
@@ -222,8 +241,10 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
           <div className="ce-tiles">{site.media.map(m=><button key={m.id} draggable disabled={block?.kind==="compare"&&shots.length>=2} onDragStart={e=>start(e,{media:m.id})} onClick={()=>addPhoto(m.id)}>
             <img loading="lazy" src={m.src.replace(/^\/creative\//,"./creative/")} alt={m.alt||"插入照片"} draggable={false}/></button>)}</div></>}
         {tab==="模板"&&<>
-          <small>预览后确认 · 套用到无文字的图组，保留单图裁切和图文组合</small>
-          {Object.entries(templates).map(([t,v])=><button key={t} className="ce-full" aria-pressed={(shown??page).template===t} onClick={()=>propose({template:t})}><i style={{background:v.background,color:v.color}}>Aa</i><span>{t}<small>{labels[v.layout]} · {v.width} px</small></span></button>)}
+          <small>点选模板，在画布试看当前作品</small>
+          {Object.entries(templates).map(([t,v])=><button key={t} className="ce-full" aria-pressed={(shown??page).template===t} onClick={()=>propose({template:t})}><span className="ce-swatch" aria-hidden="true" data-layout={v.layout} data-count={samples.length} style={{background:v.background,color:v.color,fontFamily:v.font}}>
+            {samples.length?samples.map((m,i)=><img key={i} alt="" loading="lazy" src={m.src.replace(/^\/creative\//,"./creative/")}/>):"文字"}
+          </span><span>{templateName(t)}<small>{labels[v.layout]}</small></span></button>)}
           <h3>我的模板</h3>
           {Object.entries(presets).filter(([,p])=>p&&Object.hasOwn(templates,p.template)).map(([n,p])=><button key={n} className="ce-full" onClick={()=>propose(p)}>{n}</button>)}
           <input placeholder="新模板名称" maxLength={48} value={name} onChange={e=>setName(e.target.value)}/>
@@ -233,10 +254,16 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
         </>}
       </aside>}
       <div className="ce-center">
-        {shown?<div className="ce-info"><strong>预览 · {shown.template}</strong><button onClick={()=>setTrial(undefined)}>取消</button>
-          <button className="primary" onClick={()=>{save(shown);setTrial(undefined);}}>确认应用</button></div>:
-          <div className="ce-info"><small>{page.mode} / {page.title}{page.draft?" · 草稿":""} · {width} px</small>
-          {block&&<button draggable onDragStart={e=>start(e,{block:block.id})}>⠿ 拖动所选区块</button>}
+        {shown?<div className="ce-info"><strong>试看 · {templateName(shown.template)}</strong>
+          <select aria-label="模板应用范围" value={mode} onChange={e=>setMode(e.target.value as typeof mode)}>
+            <option value="simple">主题与常规多图布局</option><option value="keep">仅主题，保留全部布局</option>
+            <option value="groups">主题与所有纯图布局</option>
+          </select><button onClick={()=>{setTrial(undefined);setMode("simple")}}>取消</button>
+          <button className="primary" onClick={()=>{save(shown);setTrial(undefined);setMode("simple");}}>确认应用</button>
+          <span className="ce-explain">仅当前页 · {shown.blocks.filter((b,i)=>b.layout!==blocks[i].layout).length} 组改变排列，保留图文和每张图的裁切设置。{trial?.style?"本机模板会替换页面样式。":""}可撤销。</span></div>:
+          <div className="ce-info"><button className="ce-current" title={page.title+" · 页面与导航"} onClick={()=>{setLeft(true);setTab("页面")}}>{pageType} · {page.title||"未命名"}</button>
+          {draft&&<button className="ce-draft" onClick={()=>{setLeft(true);setTab("页面")}}>草稿 · 未纳入版本</button>}
+          {block&&<button draggable onDragStart={e=>start(e,{block:block.id})}>⠿ 移动区块</button>}
           <button onClick={()=>create("text")}>＋ 正文</button><button onClick={()=>create("photos")}>＋ 图组</button><button onClick={()=>create("chapter")}>＋ 章节</button><button onClick={()=>{setLeft(true);setTab("区块")}}>更多区块</button></div>}
         <div ref={scroller} className="ce-scroll" onDragOver={e=>drag(e)} onDrop={e=>drag(e,undefined,true)}>
           {marker!=null&&<div className="ce-drop" role="status">{marker===blocks.length?"放到页面末尾":"插入到第 "+(marker+1)+" 个区块前"}</div>}
@@ -255,7 +282,7 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
           {!blocks.length&&!shown&&<button className="primary" onClick={()=>{setLeft(true);setTab("区块")}}>选择第一个区块</button>}
         </div>
       </div>
-      {right&&<aside className="ce-side ce-right">
+      {rightVisible&&<aside ref={inspector} className="ce-side ce-right">
         <fieldset disabled={!!shown}>
           <div className="ce-row">
             <button aria-pressed={!block} onClick={()=>select("")}>页面</button>
@@ -265,15 +292,19 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
           <small>{device==="desktop"?"默认样式 · 其他设备继承":devices[device]+"专属样式"}</small>
           {device!=="desktop"&&<button disabled={!current[key]} onClick={()=>appearance(undefined)}>恢复默认样式</button>}
           {!block&&<>
-            <h3>{page.title||"未命名页面"}</h3>
-            <button onClick={()=>{setLeft(true);setTab("模板")}}>更换模板 · {page.template}</button>
+            <label>页面标题<input value={page.title} onChange={e=>save({...page,title:e.target.value})}/></label>
+            <label>简介<textarea rows={2} value={page.description??""} onChange={e=>save({...page,description:e.target.value})}/></label>
+            {!!site.media.length&&<label>页面封面<select value={page.cover??""} onChange={e=>save({...page,cover:e.target.value||undefined})}>
+              <option value="">默认</option>{site.media.map((m,i)=><option key={m.id} value={m.id}>{i+1} · {m.alt||"作品"}</option>)}
+            </select></label>}
+            <button onClick={()=>{setLeft(true);setTab("模板")}}>更换模板 · {templateName(page.template)}</button>
             <button onClick={()=>{setLeft(true);setTab("页面")}}>页面信息与导航</button>
           </>}
-          {block&&<div className="ce-row">
+          {block&&!shot&&<div className="ce-row">
             <button disabled={!at} onClick={()=>reorder(at,at-1)}>上移</button>
             <button disabled={at===blocks.length-1} onClick={()=>reorder(at,at+2)}>下移</button>
             <button onClick={()=>add({...structuredClone(block),id:uid()})}>复制</button>
-            <button onClick={()=>{save({...page,blocks:blocks.filter(b=>b!==block)});select("");}}>删除</button>
+            <button onClick={()=>{save({...page,blocks:blocks.filter(b=>b!==block)});select("");}}>删除区块</button>
           </div>}
           {text&&block&&!block.rich&&<textarea key={block.id} autoFocus={block.kind==="chapter"||block.kind==="heading"} onFocus={e=>{if(block.text===names[block.kind])e.target.select()}} rows={3} aria-label="区块文字" placeholder="在这里或画布内输入文字" value={block.text??""} onChange={e=>patch({text:e.target.value})}/>}
           {block?.kind==="related"&&<select aria-label="关联页面" value={block.target??""} onChange={e=>patch({target:e.target.value})}>
@@ -301,6 +332,7 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
               {block.kind==="photos"&&<div className="ce-row"><button onClick={()=>split(photo)}>图前插文字</button>
                 <button onClick={()=>split(photo+1)}>图后插文字</button></div>}
               <button onClick={()=>{patch({shots:shots.filter((_,i)=>i!==photo)});setPhoto(undefined);}}>移除此图</button>
+              <button disabled={page.cover===shot.id} onClick={()=>save({...page,cover:shot.id})}>{page.cover===shot.id?"当前页面封面":"设为页面封面"}</button>
               {media&&<small>原图 {media.width} × {media.height} · {(media.width/Math.max(1,media.height)).toFixed(2)}:1</small>}
             </>}
             <label className="ce-field">画幅<select value={style.ratio??""} onChange={e=>update({ratio:e.target.value})}>
@@ -322,13 +354,14 @@ export function Editor({site,page,change,open,undo,redo,canUndo,canRedo,preview}
             {number("字号","size",8,180)}{number("字重","weight",100,900,100)}{number("行高","line",1,4,.1)}
             <label className="ce-field">文字颜色<input type="color" value={style.color??"#21242a"} onChange={e=>update({color:e.target.value})}/></label>
           </>}
-          <h3>尺寸与间距</h3>
+          <details className="ce-advanced"><summary>尺寸与间距</summary>
           {number(shot?"宽度 %":"最大宽度","width",1,shot?100:3000)}
           {(group||block?.kind==="space")&&number("高度","height",0,2000)}
           {number("间距","gap",0,240)}{number("边距","margin",0,400)}
           <label className="ce-field">对齐<select value={style.align??""} onChange={e=>update({align:e.target.value as Style["align"]||undefined})}>
             <option value="">默认</option><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></label>
           {!shot&&<label className="ce-field">背景颜色<input type="color" value={style.background??"#ffffff"} onChange={e=>update({background:e.target.value})}/></label>}
+          </details>
           {block&&<label><input type="checkbox" checked={!!style.hidden} onChange={e=>update({hidden:e.target.checked})}/>隐藏{shot?"照片":"区块"}</label>}
           <button onClick={()=>appearance(undefined)}>清除当前样式</button>
         </fieldset>

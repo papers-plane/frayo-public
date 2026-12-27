@@ -1,14 +1,14 @@
 {
-  "productName": "FRAYO AI 097 QA",
-  "version": "0.9.0-alpha.7",
-  "identifier": "com.frayo.ai097.qa",
-  "mainBinaryName": "frayo-ai097-qa",
+  "productName": "FRAYO AI 098 QA",
+  "version": "0.9.0-alpha.8",
+  "identifier": "com.frayo.ai098.qa",
+  "mainBinaryName": "frayo-ai098-qa",
   "app": {
     "windows": [
       {
         "label": "main",
         "dragDropEnabled": false,
-        "title": "FRAYO AI 097 QA",
+        "title": "FRAYO AI 098 QA",
         "width": 1280,
         "height": 730,
         "minWidth": 660,
@@ -33,6 +33,8 @@
       }
     },
     "resources": {
+      "legal/WINDOWS-THIRD-PARTY-SUPPLEMENT.txt": "legal/WINDOWS-THIRD-PARTY-SUPPLEMENT.txt",
+      "legal/WINDOWS-SBOM.csv": "legal/WINDOWS-SBOM.csv",
       "legal/THIRD-PARTY-NOTICES.txt": "legal/THIRD-PARTY-NOTICES.txt",
       "legal/COPYRIGHT-library.html": "legal/COPYRIGHT-library.html"
     }

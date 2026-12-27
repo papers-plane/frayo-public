@@ -3,6 +3,9 @@ from pathlib import Path
 import sys
 root = Path(__file__).resolve().parents[1] / "prototypes"
 checks = {
+    "desktop-ai-worker/tests/albumLink.test.ts": ["12 picks from 516", "3 added / 2 removed", "two independent websites"],
+    "desktop-ai-worker/tests/deliveryScope.test.ts": ["preview targets draft", "preserves original draft flags"],
+    "desktop-ai-worker/tests/templateTrial.test.ts": ["reversible and preserve every crop"],
     "desktop-ai-worker/tests/classification.test.ts": ["batch review", "smart snapshot", "5000 synthetic"],
     "desktop-ai-worker/tests/gpuSetup.test.ts": ["automatic fallback"],
     "desktop-ai-worker/src-tauri/src/ai_setup/tests.rs": ["cuda_changes_only_the_torch_wheel", "complete_partial_reuse_and_corruption"],

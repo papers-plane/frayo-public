@@ -1,0 +1,67 @@
+name: Verify FRAYO
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    timeout-minutes: 60
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: prototypes/desktop-ai-worker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python ../../tools/check_suites.py --negative-test
+      - run: python ../../tools/check_windows_notices.py
+      - run: npm ci --maxsockets=3
+      - run: npm test
+      - run: npm run build
+      - run: python -m venv ../../.venv
+      - run: ../../.venv/Scripts/python.exe -m pip install -r worker/requirements-cpu.txt
+      - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri -- build --ci --bundles nsis --config src-tauri/tauri.ai09.conf.json -- --locked
+  web-and-api:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/check_suites.py --negative-test
+      - run: python tools/check_versions.py --negative-test
+      - run: python tools/check_windows_notices.py
+      - run: python -m pip install -r prototypes/private-publishing/requirements.lock thumbhash==0.1.2
+      - run: python -m pip check
+      - run: python -m compileall -q prototypes/desktop-ai-worker/worker prototypes/private-publishing/api
+      - run: sudo apt-get update && sudo apt-get install -y postgresql
+      - run: FRAYO_TEST_PG_BIN="$(pg_config --bindir)" python -m pytest tests/storage media_worker/test_thumbhash_codec.py
+        working-directory: prototypes/private-publishing
+      - run: |
+          npm ci
+          FRAYO_BROWSER="$(command -v google-chrome)" npm test
+        working-directory: prototypes/private-publishing/visitor-web
+      - run: |
+          npm ci
+          python demo-data/generate.py
+          npm test
+          npm run build
+        working-directory: prototypes/theme-developer-kit
+      - run: |
+          export FRAYO_RELEASE=ci FRAYO_MODE=self-hosted FRAYO_STATE_DIR="$RUNNER_TEMP/frayo"
+          export FRAYO_PG_ADMIN_PASSWORD="$(openssl rand -hex 32)"
+          export FRAYO_DB_PASSWORD="$(openssl rand -hex 32)"
+          docker compose -f prototypes/private-publishing/deploy/compose.yaml config --quiet

@@ -10,7 +10,7 @@ pub(crate) fn setup_root() -> Result<PathBuf, String> {
     std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .map(|p| p.join("com.frayo.ai097.qa/components"))
+        .map(|p| p.join("com.frayo.ai098.qa/components"))
         .ok_or_else(|| "无法定位本机应用目录".into())
 }
 

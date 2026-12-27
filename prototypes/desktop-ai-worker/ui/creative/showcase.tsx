@@ -10,7 +10,7 @@ function Exhibition(){
  const [editing,edit]=useState(!window.edition);
  const [width,setWidth]=useState(innerWidth);
  useEffect(()=>{const sync=()=>setWidth(innerWidth);window.addEventListener("resize",sync);return()=>window.removeEventListener("resize",sync)},[]);
- if(editing)return <Creative albums={[]} dark={false} exit={()=>edit(!window.edition)}/>;
+ if(editing)return <Creative initial={localStorage.cs4||"0"} backLabel="返回" albums={[]} dark={false} exit={()=>edit(!window.edition)}/>;
  const site=validate(window.edition!.site);
  return <div className="studio-ui" style={{display:"block",height:"auto",overflow:"visible"}}>
  <Reader site={site} initial={site.pages[0].id} device={width<600?"mobile":width<1000?"tablet":"desktop"}/>

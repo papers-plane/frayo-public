@@ -38,3 +38,31 @@
 .ce-side .ce-full span small{font-weight:400;color:inherit;opacity:.78}
 .ce-info button{min-height:32px}
 .ce-side .ce-full span{min-width:0}
+.ce-tabs{position:sticky;top:-12px;background:var(--paper);padding-block:8px;z-index:2}
+.ce-side .ce-swatch{
+  flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+  align-items:center;gap:2px;width:66px;height:46px;padding:4px;border:1px solid var(--line);border-radius:6px
+}
+.ce-swatch img{display:block;width:100%;height:100%;object-fit:cover}
+.ce-swatch:is([data-layout="Magazine"],[data-layout="Mosaic"],[data-layout="Editorial"],[data-layout="Masonry"],[data-count="2"]) img:first-child{grid-row:span 2}
+.ce-swatch:is([data-layout="Slideshow"],[data-layout="Full Width"],[data-count="1"]) img:first-child{grid-area:1/1/3/3}
+.ce-swatch[data-count="2"] img:nth-child(2){grid-row:span 2}
+.ce-swatch:is([data-layout="Magazine"],[data-layout="Mosaic"],[data-layout="Editorial"],[data-layout="Masonry"]) img:nth-child(n+4),
+.ce-swatch:is([data-layout="Slideshow"],[data-layout="Full Width"]) img:not(:first-child){display:none}
+.ce-swatch[data-layout="Masonry"]{grid-template-rows:2fr 1fr}
+.ce-swatch[data-layout="Justified"]{grid-template-columns:2fr 3fr}
+.ce-side .ce-swatch[data-count="0"]{display:grid;grid-template:1fr/1fr;text-align:center}
+.ce-info .ce-current{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;margin-right:auto;display:block}
+.ce-info .ce-draft{color:var(--blue);background:var(--soft)}
+.ce-explain{flex-basis:100%;font-size:12px;overflow-wrap:anywhere}
+.ce-advanced summary{cursor:pointer;font-weight:600}
+.ce-advanced label{margin-top:10px}
+.ce-right .ce-tiles{max-height:104px}
+.ce-right .ce-tiles:has([aria-pressed=true]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.ce-right .ce-row{flex-wrap:wrap}
+@media(max-width:960px){
+  .ce-tabs{top:-8px}
+  .ce-info .ce-current{max-width:54%}
+  .ce-info{padding:4px}
+  .ce-info button{padding:4px}
+}
