@@ -52,6 +52,7 @@ jobs:
         working-directory: prototypes/private-publishing
       - run: |
           npm ci
+          node test-placeholder.mjs
           FRAYO_BROWSER="$(command -v google-chrome)" npm test
         working-directory: prototypes/private-publishing/visitor-web
       - run: |
